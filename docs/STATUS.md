@@ -34,7 +34,7 @@ Last updated: 2026-11-29
 - G4-24 missing-file hints (merged, PR 36, approved by Shawn): a `design.md` with other letter case is named when `DESIGN.md` is missing; the no-tokens error says tokens go in YAML front matter, or names the token groups. Written tests first.
 - Label rename (merged, minor PR 39): the merge-on-green label is now `minor-pr`, because Dependabot also applies `minor`.
 - Benchmark token file (merged, minor PR 40) and suggested-fix cache (minor PR 41): the benchmark times fixes with real variables, about 1.1 to 1.3 s with the cache.
-- G4-02a Tailwind part 1 (in review): static `class` attributes in Vue templates, in Tailwind projects only, resolved with Tailwind v4.3.5's default theme (copied with attribution, ADR 0004). Written tests first.
+- G4-02a Tailwind part 1 (in review, PR 42): static `class` attributes in Vue templates, in Tailwind projects only, resolved with Tailwind v4.3.5's default theme (copied with attribution, ADR 0004). Written tests first.
 
 ## Next
 
