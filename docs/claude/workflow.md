@@ -1,6 +1,6 @@
 # Workflow: gates, PRs and sessions
 
-Read this before opening a PR, labelling one `minor`, merging, or ending a session.
+Read this before opening a PR, labelling one `minor-pr`, merging, or ending a session.
 
 ## Gates: stop and wait for Shawn's approval
 
@@ -16,11 +16,12 @@ At each gate: open a PR, summarise in plain language, list the decisions you nee
 
 - One ticket per PR. Aim for under 300 changed lines. Ticket ids (G4-05 and so on) and their order are in `docs/BACKLOG.md`.
 - Size bands count code only: S under 100 lines, M 100 to 300, L over 300. Tests roughly double the total (rule approved in PR 14).
-- Label a PR `minor` only for fixes, copy, tests or small additions inside already-approved scope.
-- A `minor` PR may be merged without Shawn's review once CI is green. CI exists and its checks are required on `main`, so this rule is active.
+- Label a PR `minor-pr` only for fixes, copy, tests or small additions inside already-approved scope.
+- The label is `minor-pr`, not `minor`: Dependabot labels its own PRs `minor` for semver-minor updates, which says nothing about review. Only `minor-pr` allows a merge without review (Shawn, after PR 38).
+- A `minor-pr` PR may be merged without Shawn's review once CI is green. CI exists and its checks are required on `main`, so this rule is active.
 - Never merge a PR whose checks are failing, pending or skipped. Never weaken, skip or delete a test or check to make a PR green.
-- Anything that changes scope, direction, dependencies, the public API or a major version is never `minor`. The CLI options, exit codes, config file and JSON report are public API.
-- List every `minor` PR merged without review in the "Minor PRs merged without review" table in `docs/STATUS.md`, so Shawn can skim them weekly.
+- Anything that changes scope, direction, dependencies, the public API or a major version is never `minor-pr`. The CLI options, exit codes, config file and JSON report are public API.
+- List every `minor-pr` PR merged without review in the "Minor PRs merged without review" table in `docs/STATUS.md`, so Shawn can skim them weekly.
 
 ## Branches and commits
 

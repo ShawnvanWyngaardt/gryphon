@@ -56,7 +56,7 @@ Session estimate: S = 1, M = 2, L = 3. These are guesses for planning, not commi
 | Id | Ticket | Size | Covers |
 | --- | --- | --- | --- |
 | G3-01 | Scaffold: TypeScript strict, ESLint, Prettier, test runner, coverage thresholds | S | NFR-D1 to D3 |
-| G3-02 | CI workflow: lint, type check, tests, coverage on every PR. After this merges, `minor` PRs may merge on green. | S | NFR-D2 |
+| G3-02 | CI workflow: lint, type check, tests, coverage on every PR. After this merges, `minor-pr` PRs may merge on green. | S | NFR-D2 |
 | G3-03 | Core types: token set, finding, report, JSON schema v1 | S | FR3, AC5.5 |
 | G3-04 | Parser part 1: front matter, token groups, unknown content, errors (tests first) | M | AC1.1, 1.3, 1.4, 1.8 |
 | G3-05 | Parser part 2: reference resolution and loops (tests first) | S | AC1.2 |
