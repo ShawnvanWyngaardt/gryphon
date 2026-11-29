@@ -35,7 +35,7 @@ Last updated: 2026-11-29
 
 - **Gate 3 approved (PR 15).** D1, D2 and D3 approved.
 - Gate 4 order (Shawn, PR 15): G4-01 Vue scanner, then D2 (G4-21), D1 (G4-20), config file (G4-04) with D3 (G4-22), then the re-run on the club shift scheduler (G4-23). Tailwind, the Action and the playground after that.
-- G4-24 missing-file hints (in review): a `design.md` with other letter case is named when `DESIGN.md` is missing; the no-tokens error says tokens go in YAML front matter, or names the token groups. Written tests first.
+- G4-24 missing-file hints (in review, PR 36): a `design.md` with other letter case is named when `DESIGN.md` is missing; the no-tokens error says tokens go in YAML front matter, or names the token groups. Written tests first.
 - Next ticket: G4-02a (Tailwind part 1).
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
