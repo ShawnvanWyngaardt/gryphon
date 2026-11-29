@@ -30,7 +30,7 @@ Last updated: 2026-11-29
 - G4-07 benchmark (merged, minor PR 28): 1,000 generated files checked in CI in 1.3 to 1.7 s, against a 15 s limit and a 512 MB heap.
 - G4-18 CONTRIBUTING.md (merged, minor PR 29), including the `schemaVersion` bump rule.
 - G4-23 scheduler re-run (merged, PR 34, approved by Shawn): 28 files, 452 findings, all positions exact, about 390 ms. Found that AC3.3's naming would give wrong fixes on this project. Details in `docs/DOGFOOD.md`. Shawn: AC3.3 changed as proposed, two palettes after v1, missing-file hints as a small ticket.
-- G4-05 suggested fixes (in review): the project's own variable with the token's value, global variables first; Google naming with `fixNaming: "google"`; values with no variable become one notice per token. SPEC AC3.3 updated. Scheduler: 302 warnings to 170, every one with a fix; 132 values to 12 notices. Written tests first.
+- G4-05 suggested fixes (in review, PR 35): the project's own variable with the token's value, global variables first; Google naming with `fixNaming: "google"`; values with no variable become one notice per token. SPEC AC3.3 updated. Scheduler: 302 warnings to 170, every one with a fix; 132 values to 12 notices. Written tests first.
 
 ## Next
 
