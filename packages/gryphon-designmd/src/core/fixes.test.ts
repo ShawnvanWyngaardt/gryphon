@@ -31,10 +31,11 @@ const vars = (entries: Record<string, string>, scope = ':root'): CssVariable[] =
   Object.entries(entries).map(([name, value]) => ({ name, value, scope }));
 
 /** The fix text only, for tests that are not about scope. */
-const fixText =
-  (variables: CssVariable[], options?: FixerOptions) =>
-  (f: Finding): string | null =>
-    createFixer(variables, options)(f)?.text ?? null;
+const fixText = (variables: CssVariable[], options?: FixerOptions) => {
+  // One fixer for all calls, as in the CLI, so its cache is exercised.
+  const fixer = createFixer(variables, options);
+  return (f: Finding): string | null => fixer(f)?.text ?? null;
+};
 
 describe('createFixer: the project own variable first (AC3.3, decided in PR 34)', () => {
   const fix = fixText(
@@ -180,5 +181,21 @@ describe('createFixer: opacity and scope (G4-05, scheduler run)', () => {
   it('counts html as global too', () => {
     const fix = createFixer(vars({ '--bg': '#F7F8FA' }, 'html'));
     expect(fix(finding('color', 'raw-token-value', 'colors.bg', '#F7F8FA'))?.scope).toBe(null);
+  });
+});
+
+describe('createFixer: one lookup per token (benchmark, PR 40)', () => {
+  it('keys the lookup on category, path and value, not the path alone', () => {
+    const fix = fixText(vars({ '--a': '#111111', '--b': '#222222' }));
+    expect(fix(finding('color', 'raw-token-value', 'colors.x', '#111111'))).toBe('var(--a)');
+    expect(fix(finding('color', 'raw-token-value', 'colors.x', '#222222'))).toBe('var(--b)');
+    expect(fix(finding('spacing', 'raw-token-value', 'colors.x', '#111111'))).toBe(null);
+    expect(fix(finding('color', 'raw-token-value', 'colors.x', '#111111'))).toBe('var(--a)');
+  });
+
+  it('still applies the off-token rules on every finding', () => {
+    const fix = fixText(vars({ '--navy': '#084887' }));
+    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.01))).toBe('var(--navy)');
+    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.05))).toBe(null);
   });
 });
