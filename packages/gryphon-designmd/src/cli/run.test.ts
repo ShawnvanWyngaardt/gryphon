@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -189,6 +189,42 @@ describe('gryphon check: DESIGN.md problems exit 2 (AC5.3)', () => {
     const { code, err } = await cli(project({ 'a.css': '' }), 'check');
     expect(code).toBe(2);
     expect(err).toContain('Could not read DESIGN.md');
+  });
+
+  // On Windows and macOS the file system ignores case, so reading
+  // DESIGN.md finds design.md and the parser reports the missing front
+  // matter instead. Both outcomes tell the user what to do.
+  const caseSensitive = (dir: string): boolean => {
+    writeFileSync(join(dir, 'probe.TXT'), '');
+    return !existsSync(join(dir, 'probe.txt'));
+  };
+
+  it('names a design.md with other letter case when DESIGN.md is missing (G4-24)', async () => {
+    const dir = project({ 'design.md': '# Design', 'a.css': '' });
+    const { code, err } = await cli(dir, 'check');
+    expect(code).toBe(2);
+    expect(err).toContain(
+      caseSensitive(dir)
+        ? 'Could not read DESIGN.md at DESIGN.md. Found design.md: pass --design design.md, or set "design" in gryphon.config.json.'
+        : 'Tokens go in YAML front matter',
+    );
+  });
+
+  it('looks for the other letter case in the folder of the path given', async () => {
+    const dir = project({ 'docs/Design.MD': '# Design', 'a.css': '' });
+    const { err } = await cli(dir, 'check', '--design', 'docs/DESIGN.md');
+    expect(err).toContain(
+      caseSensitive(dir)
+        ? 'Found docs/Design.MD: pass --design docs/Design.MD'
+        : 'Tokens go in YAML front matter',
+    );
+  });
+
+  it('gives the usual advice when no file with that name exists in any case', async () => {
+    const { err } = await cli(project({ 'a.css': '' }), 'check', '--design', 'nope/DESIGN.md');
+    expect(err).toBe(
+      'Could not read DESIGN.md at nope/DESIGN.md. Run gryphon in your project root, or pass --design <path>.\n',
+    );
   });
 
   it('exits 2 with the parser message and line when DESIGN.md is invalid', async () => {

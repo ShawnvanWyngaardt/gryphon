@@ -247,20 +247,32 @@ components:
 });
 
 describe('parseDesignMd: errors', () => {
-  it('rejects a file with no front matter (AC1.4)', () => {
+  it('rejects a file with no front matter, and says where tokens go (AC1.4, G4-24)', () => {
     const result = parseDesignMd('# Just prose\n\n## Colors\n');
     expect(result).toEqual({
       ok: false,
       error: expect.objectContaining({
         code: 'no-tokens',
-        message: 'No design tokens found in DESIGN.md',
+        message:
+          'No design tokens found in DESIGN.md. Tokens go in YAML front matter: a block at the very top of the file that starts and ends with a line of three dashes (---). Prose alone is not checked.',
       }),
     });
   });
 
-  it('rejects front matter that defines no tokens (AC1.4)', () => {
+  it('gives the same hint when the front matter does not start on the first line', () => {
+    const result = parseDesignMd('# Design\n---\ncolors:\n  ink: "#000"\n---\n');
+    expect(result.ok ? null : result.error.message).toMatch(/at the very top of the file/);
+  });
+
+  it('rejects front matter that defines no tokens, and names the token groups (AC1.4, G4-24)', () => {
     const result = parseDesignMd('---\nname: Empty\n---\n');
-    expect(result.ok ? null : result.error.code).toBe('no-tokens');
+    expect(result.ok ? null : result.error).toEqual(
+      expect.objectContaining({
+        code: 'no-tokens',
+        message:
+          'No design tokens found in DESIGN.md. The front matter has no tokens under colors, typography, rounded, spacing or components.',
+      }),
+    );
   });
 
   it('rejects front matter that never closes', () => {

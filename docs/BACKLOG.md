@@ -105,11 +105,13 @@ Gate 3 review happens here, with the CLI running on real CSS and SCSS.
 | 22 | G4-17 | Design critique of the playground, with fixes | S | S | 150 | DESIGN.md |
 | 23 | G4-18 | CONTRIBUTING.md, including the schema version bump rule (review of PR 12) | S | S | 100 | NFR-D5 |
 | 24 | G4-19 | Release workflow: npm provenance, Action tags, SHA-pinned actions | M | M | 200 | NFR-S5 |
+| 8a | G4-24 | Hints for a missing or token-less DESIGN.md: name a `design.md` with other letter case, and say tokens go in YAML front matter (Shawn, review of PR 34) | S | (new) | 100 | AC1.4, AC5.3 |
 
 Notes on the order:
 
 - **G4-23 needs Shawn's real DESIGN.md for the scheduler** (promised in PR 15). Until then it is blocked, and work continues with the tickets after it.
 - G4-03 (ignore comments) and G4-05 (suggested fixes) come straight after the re-run, before Tailwind. Both make the CLI better for real users, and the re-run will show how much they are needed. This placement is my proposal; Shawn's comment did not cover them.
+- G4-24 was found in G4-23 and approved in PR 34. It runs right after G4-05 (order 8a).
 - G4-14 (self-check in CI) moves next to the playground, because it checks the playground's code. PR 16 already runs `gryphon check` on this repo in CI.
 
 ## Gate 5: Launch
