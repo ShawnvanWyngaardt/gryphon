@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import pkg from '../../package.json' with { type: 'json' };
@@ -55,6 +55,25 @@ const NOTICE: Record<Category, string> = {
   spacing: 'spacing tokens, so spacing was not checked.',
   radius: 'radius tokens, so radius was not checked.',
 };
+
+/**
+ * A file next to `path` whose name differs only in letter case, such as
+ * `design.md` for `DESIGN.md` (G4-24). Only case-sensitive file systems,
+ * such as Linux, get here: elsewhere the read itself succeeds.
+ */
+function otherCase(cwd: string, path: string): string | undefined {
+  const dir = dirname(path);
+  const name = basename(path);
+  let entries: string[];
+  try {
+    entries = readdirSync(resolve(cwd, dir));
+  } catch {
+    return undefined;
+  }
+  const found = entries.find((e) => e !== name && e.toLowerCase() === name.toLowerCase());
+  if (found === undefined) return undefined;
+  return dir === '.' ? found : `${dir}/${found}`;
+}
 
 /** The whole CLI as a function, so it can be tested without a process. */
 export async function run(argv: readonly string[], io: Io): Promise<number> {
@@ -128,8 +147,11 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   try {
     designText = readFileSync(resolve(io.cwd, designPath), 'utf8');
   } catch {
+    const other = otherCase(io.cwd, designPath);
     io.stderr.write(
-      `Could not read DESIGN.md at ${designPath}. Run gryphon in your project root, or pass --design <path>.\n`,
+      other === undefined
+        ? `Could not read DESIGN.md at ${designPath}. Run gryphon in your project root, or pass --design <path>.\n`
+        : `Could not read DESIGN.md at ${designPath}. Found ${other}: pass --design ${other}, or set "design" in gryphon.config.json.\n`,
     );
     return EXIT.failed;
   }

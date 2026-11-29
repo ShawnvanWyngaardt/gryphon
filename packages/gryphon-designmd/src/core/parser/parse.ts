@@ -98,7 +98,12 @@ const MAX_DEPTH = 20;
 
 const DIMENSION = /^(-?(\d+\.?\d*|\.\d+)(px|em|rem)|0)$/;
 
-const NO_TOKENS = 'No design tokens found in DESIGN.md';
+// Both say what to do, because a careful prose DESIGN.md with no front
+// matter is an easy first mistake (G4-23, the scheduler's design.md).
+const NO_FRONT_MATTER =
+  'No design tokens found in DESIGN.md. Tokens go in YAML front matter: a block at the very top of the file that starts and ends with a line of three dashes (---). Prose alone is not checked.';
+const NO_TOKENS =
+  'No design tokens found in DESIGN.md. The front matter has no tokens under colors, typography, rounded, spacing or components.';
 
 /** Splits text into lines, keeping each line's start offset. Handles `\r\n`. */
 function splitLines(text: string): { text: string; start: number }[] {
@@ -125,7 +130,7 @@ export function parseDesignMd(input: string): ParseResult {
   const lines = splitLines(text);
 
   if (lines[0]?.text !== '---') {
-    return fail('no-tokens', NO_TOKENS);
+    return fail('no-tokens', NO_FRONT_MATTER);
   }
   const closeIndex = lines.findIndex((line, i) => i > 0 && line.text === '---');
   if (closeIndex === -1) {
