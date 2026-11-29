@@ -10,7 +10,7 @@ This file holds only what applies to every session. Details live in `docs/claude
 
 | Task | Read |
 | --- | --- |
-| Opening a PR, labelling `minor`, merging, reaching a gate, ending a session | `docs/claude/workflow.md` |
+| Opening a PR, labelling `minor-pr`, merging, reaching a gate, ending a session | `docs/claude/workflow.md` |
 | Changing or adding code in `packages/` | `docs/claude/architecture.md` |
 | Writing tests, touching CI, coverage or dependencies | `docs/claude/testing-and-ci.md` |
 | What to do next, what is blocked | `docs/STATUS.md`, then `docs/BACKLOG.md` |
@@ -31,7 +31,7 @@ This file holds only what applies to every session. Details live in `docs/claude
 - Five gates (spec, architecture, first slice, release candidate, launch). At each gate, open a PR, summarise, list decisions, then stop and wait for Shawn. Details in `docs/claude/workflow.md`.
 - One ticket per PR. Aim for under 300 changed lines.
 - Never merge a PR whose checks are failing, pending or skipped. Never weaken, skip or delete a test or check to make a PR green.
-- Anything that changes scope, direction, dependencies, the public API or a major version is never `minor`.
+- Anything that changes scope, direction, dependencies, the public API or a major version is never `minor-pr`.
 - TypeScript in strict mode. Vue 3 and Vite for the playground.
 - Tests first for the parser and the scanner. At least 80% coverage on both.
 - `src/core` must run in the browser: no Node modules or Node globals. ESLint enforces it.

@@ -71,7 +71,7 @@ What this says:
 
 ## Minor PRs merged without review
 
-Allowed since PR 4 (CI) merged and its four checks became required on `main`. Each merged only with all four checks green.
+Allowed since PR 4 (CI) merged and its four checks became required on `main`. Since the label rename (PR NN) it is `minor-pr`; earlier rows were labelled `minor`. Each merged only with all four checks green.
 
 | Date | PR | Summary |
 | --- | --- | --- |
