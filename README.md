@@ -36,7 +36,7 @@ Or run the built file from inside the other project, so paths in the report are 
 node /path/to/gryphon/packages/gryphon-designmd/dist/src/cli/main.js check
 ```
 
-It checks `.css`, `.scss` and `.vue` files: Vue `<style>` blocks (CSS and SCSS) and static `style` attributes. Tailwind classes follow later in Gate 4.
+It checks `.css`, `.scss` and `.vue` files: Vue `<style>` blocks (CSS and SCSS), static `style` attributes and, in Tailwind projects, static `class` attributes. See "Tailwind classes" below.
 
 **Do not use `npx gryphon`.** Before our package is published, `npx` cannot find a local command with that name, so it downloads an unrelated npm package called `gryphon` instead. After release, the command will be `npx gryphon-designmd`.
 
@@ -65,6 +65,20 @@ When a value equals a token but **no variable has that value**, gryphon does not
 These values do not count as warnings. Add the variable to a token file and they are listed again, each with its fix.
 
 If your CSS comes from `npx @google/design.md export --format css-tailwind`, set `"fixNaming": "google"`. Fixes then use that export's names, such as `var(--color-primary)` or `var(--text-body-md)`, and every value is listed.
+
+## Tailwind classes
+
+In a Tailwind project, gryphon reads the static `class` attributes in your Vue templates and checks each class by the CSS value it stands for:
+
+```text
+  2:20  error  off-token  p-[13px] (13px) is not a DESIGN.md spacing value. Nearest token: spacing.md (16px), 3px away.
+```
+
+- **Which projects:** gryphon reads classes only when a checked CSS file loads Tailwind (`@import "tailwindcss"` or `@tailwind`), or `package.json` lists `tailwindcss`. In other projects a class such as `p-4` may mean something else, for example in Bootstrap.
+- **What is checked:** spacing (`p-4`, `-mt-2`, `gap-x-3`), radius (`rounded-lg`), font sizes (`text-sm`), colours (`bg-indigo-500`, `text-white/50`) and arbitrary values (`p-[13px]`, `bg-[#6366f1]`, `font-['Inter']`). Variants such as `md:` and `hover:`, `!` and opacity such as `/50` are understood.
+- **Values come from Tailwind's default theme** (v4.3.5). Your own `@theme` names, `@apply` and bound `:class` follow in the next part of this work.
+- **Not checked:** `rounded-none` and `rounded-full` (square and pill, not sizes), `font-sans`, `font-serif` and `font-mono` (each starts with a system font), and anything with `var()` or `calc()`.
+- Classes have no suggested fix yet. A class equal to a token, such as `p-2` for an 8px token, is counted in the per-token notice described under "Suggested fixes".
 
 ## Ignore comments
 

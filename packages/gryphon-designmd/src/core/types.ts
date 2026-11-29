@@ -40,6 +40,12 @@ export interface Occurrence extends SourcePosition {
   property: string;
   value: string;
   category: Category;
+  /**
+   * For a Tailwind class: the CSS value it stands for, such as `1rem` for
+   * `p-4` (G4-02a). The matcher judges this value. It is not part of the
+   * report: `value` keeps the class as written.
+   */
+  resolved?: string;
 }
 
 /** A custom property defined in a token file, such as `--space-2: 8px` (G4-05). */

@@ -509,6 +509,57 @@ describe('gryphon check: suggested fixes (G4-05, AC3.3)', () => {
   });
 });
 
+describe('gryphon check: Tailwind classes in Vue templates (G4-02a, AC2.5)', () => {
+  const vue = '<template>\n  <div class="flex p-[13px] p-2 bg-indigo-500"></div>\n</template>\n';
+
+  it('checks class attributes when a CSS file imports Tailwind', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'app.css': '@import "tailwindcss";\n',
+      'a.vue': vue,
+    });
+    const { code, out, err } = await cli(dir, 'check');
+    expect(code).toBe(1);
+    expect(out).toMatch(
+      /2:20 +error +off-token +p-\[13px\] \(13px\) is not a DESIGN\.md spacing value/,
+    );
+    expect(out).toMatch(
+      /2:33 +error +off-token +bg-indigo-500 \(oklch\(58\.5% 0\.233 277\.117\)\) is not a DESIGN\.md colour/,
+    );
+    // p-2 is 8px, the value of spacing.sm, but no variable or theme name has it yet.
+    expect(err).toContain('1 value in 1 file equals spacing.sm (8px)');
+  });
+
+  it('checks class attributes when package.json depends on tailwindcss', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'package.json': JSON.stringify({ devDependencies: { tailwindcss: '4.3.5' } }),
+      'a.vue': vue,
+    });
+    expect((await cli(dir, 'check')).out).toContain('p-[13px] (13px)');
+  });
+
+  it('leaves class attributes alone in a project without Tailwind', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'package.json': JSON.stringify({ dependencies: { bootstrap: '5.3.0' } }),
+      'a.vue': vue,
+    });
+    const { code, out } = await cli(dir, 'check');
+    expect(code).toBe(0);
+    expect(out).toContain('No problems found in 1 file.');
+  });
+
+  it('reports the class as written in the JSON report, with no extra fields', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'app.css': '@tailwind utilities;', 'a.vue': vue });
+    const report = JSON.parse((await cli(dir, 'check', '--format', 'json')).out);
+    expect(new Ajv2020({ strict: true }).compile(schema)(report)).toBe(true);
+    expect(
+      report.findings.map((f: { value: string; property: string }) => `${f.property} ${f.value}`),
+    ).toEqual(['class p-[13px]', 'class bg-indigo-500']);
+  });
+});
+
 describe('gryphon check: file discovery (AC2.9)', () => {
   it('checks .css, .scss and .vue, and skips node_modules, dist, build and coverage', async () => {
     const dir = project({

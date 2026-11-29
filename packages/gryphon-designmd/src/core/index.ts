@@ -30,6 +30,8 @@ export type { FixerOptions, FixNaming, SuggestedFix } from './fixes.js';
 export { scanCss } from './scanner/css.js';
 export type { ScanCssOptions, ScanResult } from './scanner/css.js';
 export { scanVue } from './scanner/vue.js';
+export { resolveClass, tailwindOccurrences, usesTailwind } from './scanner/tailwind.js';
+export type { ResolvedClass } from './scanner/tailwind.js';
 export type { ScanVueOptions } from './scanner/vue.js';
 export { isSuppressed, parseDirective } from './scanner/ignore.js';
 export type { Directive, IgnoreInfo } from './scanner/ignore.js';

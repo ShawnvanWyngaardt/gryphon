@@ -103,6 +103,35 @@ describe('scanVue (G4-01)', () => {
     ]);
   });
 
+  it('reads Tailwind classes in static class attributes, with positions in the .vue file (G4-02a)', () => {
+    const sfc = [
+      '<template>',
+      '  <div class="flex p-4',
+      '    md:text-[13px]">',
+      '  </div>',
+      '</template>',
+    ].join('\n');
+    const found = scanVue(sfc, 'a.vue', { tailwind: true }).occurrences.map(
+      (o) => `${o.value} ${o.resolved} @ ${o.line}:${o.column} [${o.category}]`,
+    );
+    expect(found).toEqual(['p-4 1rem @ 2:20 [spacing]', 'md:text-[13px] 13px @ 3:5 [fontSize]']);
+  });
+
+  it('reads class attributes only when the project uses Tailwind, and never bound :class', () => {
+    const sfc = '<template><i class="p-4" :class="\'p-8\'"></i></template>';
+    expect(scanVue(sfc, 'a.vue').occurrences).toEqual([]);
+    expect(scanVue(sfc, 'a.vue', { tailwind: true }).occurrences.map((o) => o.value)).toEqual([
+      'p-4',
+    ]);
+  });
+
+  it('reads class attributes without quotes too', () => {
+    const sfc = '<template><i class=p-2></i></template>';
+    expect(
+      scanVue(sfc, 'a.vue', { tailwind: true }).occurrences.map((o) => `${o.value} @ ${o.column}`),
+    ).toEqual(['p-2 @ 20']);
+  });
+
   it('reads ignore comments in templates and in style blocks (G4-03)', () => {
     const sfc = [
       '<template>',

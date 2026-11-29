@@ -182,3 +182,14 @@ describe('createFixer: opacity and scope (G4-05, scheduler run)', () => {
     expect(fix(finding('color', 'raw-token-value', 'colors.bg', '#F7F8FA'))?.scope).toBe(null);
   });
 });
+
+describe('createFixer: Tailwind classes (G4-02a)', () => {
+  it('suggests no CSS variable for a class: the fix there is a class name, in G4-02b', () => {
+    const fix = fixText(vars({ '--space-2': '8px' }));
+    const cls = {
+      ...finding('spacing', 'raw-token-value', 'spacing.space-2', '8px'),
+      property: 'class',
+    };
+    expect(fix(cls)).toBe(null);
+  });
+});

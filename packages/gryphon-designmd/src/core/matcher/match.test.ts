@@ -254,3 +254,35 @@ describe('fix', () => {
     expect(match(occ('spacing', '13px'))?.fix).toBeNull();
   });
 });
+
+describe('Tailwind classes (G4-02a)', () => {
+  const cls = (category: Category, value: string, resolved: string): Occurrence => ({
+    ...occ(category, value, 'class'),
+    resolved,
+  });
+
+  it('judges the CSS value a class stands for, and names both in the message', () => {
+    expect(match(cls('spacing', 'p-4', '1rem'))).toMatchObject({
+      value: 'p-4',
+      rule: 'raw-token-value',
+      message: 'p-4 (1rem) is the value of spacing.md: use the token instead.',
+    });
+    expect(match(cls('spacing', 'p-[13px]', '13px'))).toMatchObject({
+      rule: 'off-token',
+      message:
+        'p-[13px] (13px) is not a DESIGN.md spacing value. Nearest token: components.button.padding (12px), 1px away.',
+    });
+    expect(match(cls('color', 'bg-indigo-500', 'oklch(58.5% 0.233 277.117)'))?.message).toMatch(
+      /^bg-indigo-500 \(oklch\(58\.5% 0\.233 277\.117\)\) is not a DESIGN\.md colour/,
+    );
+    expect(match(cls('fontFamily', "font-['Inter']", "'Inter'"))?.message).toMatch(
+      /^font-\['Inter'\] \('Inter'\) is not a DESIGN\.md font family/,
+    );
+  });
+
+  it('keeps the resolved value out of the finding, so the JSON report stays schema v1', () => {
+    const finding = match(cls('radius', 'rounded-lg', '0.5rem'));
+    expect(finding).not.toBeNull();
+    expect(finding).not.toHaveProperty('resolved');
+  });
+});
