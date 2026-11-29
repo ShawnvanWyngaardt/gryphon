@@ -86,3 +86,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-11-22 | #30 | STATUS update for the 22 November session. Docs only. |
 | 2026-11-29 | #39 | Merge-on-green label renamed from `minor` to `minor-pr`, because Dependabot also applies `minor`. Docs only. |
 | 2026-11-29 | #40 | Benchmark gets a token file generated from DESIGN.md, so suggested fixes are timed (review of PR 35); fails if no finding has a fix. 2.2 to 3.0 s. |
+| 2026-11-29 | #41 | Suggested-fix lookup cached per token: benchmark 2.2 to 3.0 s down to 1.1 to 1.3 s; test helper fixed so tests reuse one fixer. |

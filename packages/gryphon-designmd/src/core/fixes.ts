@@ -1,7 +1,7 @@
 import { familyKey, SAME_COLOR } from './matcher/match.js';
 import { parseColor } from './values/color.js';
 import { parseDimension } from './values/dimension.js';
-import type { CssVariable, Finding } from './types.js';
+import type { CssVariable, Finding, NearestToken } from './types.js';
 
 export type { CssVariable } from './types.js';
 
@@ -82,6 +82,7 @@ export function createFixer(
 ): (finding: Finding) => SuggestedFix | null {
   const rootPx = options.rootPx ?? 16;
   const naming = options.naming ?? 'project';
+  const cache = new Map<string, SuggestedFix | null>();
 
   const sameValue = (finding: Finding, value: string): boolean => {
     const token = finding.nearest?.value ?? '';
@@ -122,6 +123,17 @@ export function createFixer(
       const name = googleVariableName(nearest.path);
       return name === null ? null : { text: `var(${name})`, scope: null };
     }
+    // The answer depends only on the token, so look it up once per token.
+    // Without this, a large project parses every variable again for every
+    // finding (2.2 to 3.0 s instead of about 1 s in the benchmark).
+    const cacheKey = `${finding.category}\u0000${nearest.path}\u0000${nearest.value}`;
+    if (cache.has(cacheKey)) return cache.get(cacheKey) ?? null;
+    const result = lookup(finding, nearest);
+    cache.set(cacheKey, result);
+    return result;
+  };
+
+  function lookup(finding: Finding, nearest: NearestToken): SuggestedFix | null {
     const key = tokenKey(nearest.path);
     const candidates = variables.filter(
       (v) => !/^var\(/i.test(v.value) && sameValue(finding, v.value),
@@ -139,5 +151,5 @@ export function createFixer(
     const chosen = ranked[0];
     if (chosen === undefined) return null;
     return { text: `var(${chosen.name})`, scope: isGlobal(chosen.scope) ? null : chosen.scope };
-  };
+  }
 }
