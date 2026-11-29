@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import type { RuleId } from '../core/index.js';
+import type { FixNaming, RuleId } from '../core/index.js';
 
 export const CONFIG_FILE = 'gryphon.config.json';
 
@@ -21,12 +21,14 @@ export interface Config {
   rootPx?: number;
   /** Severity per rule, or "off". */
   rules?: Partial<Record<RuleId, RuleSetting>>;
+  /** How suggested fixes name CSS variables (AC3.3). Default "project". */
+  fixNaming?: FixNaming;
 }
 
 export type ConfigResult =
   { ok: true; config: Config; file: string | undefined } | { ok: false; error: string };
 
-const KNOWN = ['design', 'include', 'exclude', 'tokenSources', 'rootPx', 'rules'];
+const KNOWN = ['design', 'include', 'exclude', 'tokenSources', 'rootPx', 'rules', 'fixNaming'];
 const RULES: RuleId[] = ['off-token', 'raw-token-value'];
 const SETTINGS: RuleSetting[] = ['error', 'warning', 'off'];
 
@@ -67,7 +69,7 @@ export function loadConfig(cwd: string, explicitPath?: string): ConfigResult {
     if (!KNOWN.includes(key))
       return fail(`unknown option "${key}". Known options: ${KNOWN.join(', ')}.`);
   }
-  const { design, include, exclude, tokenSources, rootPx, rules } = data;
+  const { design, include, exclude, tokenSources, rootPx, rules, fixNaming } = data;
   if (design !== undefined && (typeof design !== 'string' || design === '')) {
     return fail('"design" must be a file path (a string).');
   }
@@ -92,6 +94,9 @@ export function loadConfig(cwd: string, explicitPath?: string): ConfigResult {
         return fail(`rule "${rule}" must be "error", "warning" or "off".`);
       }
     }
+  }
+  if (fixNaming !== undefined && fixNaming !== 'project' && fixNaming !== 'google') {
+    return fail('"fixNaming" must be "project" or "google".');
   }
   return { ok: true, config: data as Config, file };
 }

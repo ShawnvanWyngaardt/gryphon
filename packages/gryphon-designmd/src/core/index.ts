@@ -25,6 +25,8 @@ export type { NormalColor } from './values/color.js';
 export { parseDimension } from './values/dimension.js';
 export { createMatcher, FAR_COLOR, SAME_COLOR, ungovernedCategories } from './matcher/match.js';
 export type { MatcherOptions } from './matcher/match.js';
+export { createFixer, googleVariableName } from './fixes.js';
+export type { FixerOptions, FixNaming, SuggestedFix } from './fixes.js';
 export { scanCss } from './scanner/css.js';
 export type { ScanCssOptions, ScanResult } from './scanner/css.js';
 export { scanVue } from './scanner/vue.js';

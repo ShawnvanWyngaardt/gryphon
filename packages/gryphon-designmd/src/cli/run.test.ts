@@ -26,6 +26,15 @@ typography:
 ---
 `;
 
+/**
+ * A token file with variables for three tokens. Since G4-05 a raw token
+ * value is listed one by one only when a variable could replace it, so
+ * tests about warnings need this file.
+ */
+const TOKEN_FILE = {
+  'tokens.css': ':root {\n  --primary: #1B1A17;\n  --sm: 8px;\n  --md: 16px;\n}\n',
+};
+
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -61,6 +70,7 @@ describe('gryphon check: results and exit codes (AC5.1, AC5.3)', () => {
   it('reports off-token values with file, line and column, and exits 1', async () => {
     const dir = project({
       'DESIGN.md': DESIGN,
+      ...TOKEN_FILE,
       'src/a.css': '.a {\n  color: #6366f1;\n  padding: 8px 13px;\n}\n',
     });
     const { code, out } = await cli(dir, 'check');
@@ -69,18 +79,18 @@ describe('gryphon check: results and exit codes (AC5.1, AC5.3)', () => {
     expect(out).toMatch(/2:10 +error +off-token +#6366f1 is not a DESIGN\.md colour/);
     expect(out).toMatch(/3:16 +error +off-token +13px is not a DESIGN\.md spacing value/);
     expect(out).toMatch(/3:12 +warning +raw-token-value +8px is the value of spacing\.sm/);
-    expect(out).toContain('2 errors, 1 warning in 1 file (1 file checked)');
+    expect(out).toContain('2 errors, 1 warning in 1 file (2 files checked)');
   });
 
   it('exits 0 when there are only warnings', async () => {
-    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: #1B1A17; }' });
+    const dir = project({ 'DESIGN.md': DESIGN, ...TOKEN_FILE, 'a.css': '.a { color: #1B1A17; }' });
     const { code, out } = await cli(dir, 'check');
     expect(code).toBe(0);
     expect(out).toContain('0 errors, 1 warning');
   });
 
   it('fails on warnings past --max-warnings', async () => {
-    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: #1B1A17; }' });
+    const dir = project({ 'DESIGN.md': DESIGN, ...TOKEN_FILE, 'a.css': '.a { color: #1B1A17; }' });
     expect((await cli(dir, 'check', '--max-warnings', '0')).code).toBe(1);
     expect((await cli(dir, 'check', '--max-warnings', '1')).code).toBe(0);
   });
@@ -242,6 +252,7 @@ describe('gryphon check: gryphon.config.json (G4-04, AC2.7)', () => {
   it('can make raw-token-value an error', async () => {
     const dir = project({
       'DESIGN.md': DESIGN,
+      ...TOKEN_FILE,
       'a.css': '.a { padding: 8px; }',
       'gryphon.config.json': '{ "rules": { "raw-token-value": "error" } }',
     });
@@ -274,6 +285,7 @@ describe('gryphon check: gryphon.config.json (G4-04, AC2.7)', () => {
   it('uses rootPx for rem values', async () => {
     const dir = project({
       'DESIGN.md': DESIGN,
+      ...TOKEN_FILE,
       'a.css': '.a { padding: 1rem; }',
       'gryphon.config.json': '{ "rootPx": 8 }',
     });
@@ -283,6 +295,7 @@ describe('gryphon check: gryphon.config.json (G4-04, AC2.7)', () => {
   it('reads a config from --config', async () => {
     const dir = project({
       'DESIGN.md': DESIGN,
+      ...TOKEN_FILE,
       'a.css': css,
       'ci/g.json': '{ "rules": { "off-token": "off" } }',
     });
@@ -296,7 +309,8 @@ describe('gryphon check: gryphon.config.json (G4-04, AC2.7)', () => {
   it('uses tokenSources to decide where tokens may be defined (D3)', async () => {
     const files = {
       'DESIGN.md': DESIGN,
-      'styles/tokens.css': '.theme { --accent: #1F5C45; }',
+      // No :root, so without config this file is checked like any other.
+      'styles/tokens.css': '.theme { --ink: #1B1A17; --other: #f34213; }',
       'src/hero.css': '.hero { --hero-orange: #f34213; --hero-ink: #1B1A17; }',
     };
     // Without config, neither file has :root, so both are checked.
@@ -307,7 +321,9 @@ describe('gryphon check: gryphon.config.json (G4-04, AC2.7)', () => {
     const { out } = await cli(dir, 'check');
     expect(out).not.toContain('styles/tokens.css');
     expect(out).toMatch(/error +off-token +#f34213/);
-    expect(out).toMatch(/warning +raw-token-value +#1B1A17 is the value of colors\.primary/);
+    expect(out).toMatch(
+      /warning +raw-token-value +#1B1A17 is the value of colors\.primary: use the token instead\. The variable is defined only inside \.theme\. Fix: var\(--ink\)/,
+    );
   });
 
   it('exits 2 with a clear message for an invalid config', async () => {
@@ -387,6 +403,76 @@ describe('gryphon check: ignore comments (G4-03, AC2.6)', () => {
   });
 });
 
+describe('gryphon check: suggested fixes (G4-05, AC3.3)', () => {
+  const TOKENS = ':root {\n  --primary: #1B1A17;\n  --space-sm: 8px;\n}\n';
+
+  it('suggests the project own variable, in the JSON report and in the text', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'styles/tokens.css': TOKENS,
+      'a.css': '.a { color: #1B1A17; padding: 8px; }',
+    });
+    const report = JSON.parse((await cli(dir, 'check', '--format', 'json')).out);
+    expect(
+      report.findings.map((f: { value: string; fix: string | null }) => [f.value, f.fix]),
+    ).toEqual([
+      ['#1B1A17', 'var(--primary)'],
+      ['8px', 'var(--space-sm)'],
+    ]);
+    const { out } = await cli(dir, 'check');
+    expect(out).toMatch(
+      /#1B1A17 is the value of colors\.primary: use the token instead\. Fix: var\(--primary\)/,
+    );
+  });
+
+  it('replaces warnings that have no variable with one notice per token', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'styles/tokens.css': TOKENS,
+      'a.css': '.a { font-size: 16px; }\n.b { font-size: 1rem; }',
+      'b.css': '.c { font-size: 16px; }',
+    });
+    const { code, out, err } = await cli(dir, 'check', '--max-warnings', '0');
+    expect(code).toBe(0);
+    expect(out).toContain('No problems found in 3 files.');
+    expect(err).toContain(
+      '3 values in 2 files equal typography.body.fontSize (16px), but no CSS variable in your token files has that value. They are not listed one by one: define a variable for it to get a fix on each line.',
+    );
+  });
+
+  it('still reports errors when no variable exists', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { font-size: 13px; }' });
+    const { code, out } = await cli(dir, 'check');
+    expect(code).toBe(1);
+    expect(out).toContain('off-token');
+  });
+
+  it('does not count suppressed values in the notice', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'a.css': '/* gryphon-ignore-next-line */\n.a { font-size: 16px; }\n.b { font-size: 16px; }',
+    });
+    const { err, out } = await cli(dir, 'check');
+    expect(err).toContain('1 value in 1 file equals typography.body.fontSize (16px)');
+    expect(out).toContain('1 suppressed by ignore comments.');
+  });
+
+  it('uses Google naming when the config asks for it, and then lists every value', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'gryphon.config.json': '{ "fixNaming": "google" }',
+      'a.css': '.a { color: #1B1A17; font-size: 16px; }',
+    });
+    const { out, err } = await cli(dir, 'check', '--format', 'json');
+    const report = JSON.parse(out);
+    expect(report.findings.map((f: { fix: string | null }) => f.fix)).toEqual([
+      'var(--color-primary)',
+      'var(--text-body)',
+    ]);
+    expect(err).not.toContain('no CSS variable');
+  });
+});
+
 describe('gryphon check: file discovery (AC2.9)', () => {
   it('checks .css, .scss and .vue, and skips node_modules, dist, build and coverage', async () => {
     const dir = project({
@@ -421,13 +507,17 @@ describe('gryphon check: file discovery (AC2.9)', () => {
 
 describe('gryphon check: output (AC5.2, AC5.4)', () => {
   it('prints a report that matches the JSON schema with --format json', async () => {
-    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: #6366f1; padding: 1em; }' });
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      ...TOKEN_FILE,
+      'a.css': '.a { color: #6366f1; padding: 1em; }',
+    });
     const { code, out } = await cli(dir, 'check', '--format', 'json');
     expect(code).toBe(1);
     const report = JSON.parse(out);
     const validate = new Ajv2020({ strict: true }).compile(schema);
     expect(validate(report)).toBe(true);
-    expect(report.summary).toMatchObject({ files: 1, errors: 1, warnings: 1 });
+    expect(report.summary).toMatchObject({ files: 2, errors: 1, warnings: 1 });
     expect(report.findings[1]).toMatchObject({ value: '1em', approximate: true });
   });
 
@@ -458,7 +548,7 @@ describe('gryphon check: output (AC5.2, AC5.4)', () => {
   });
 
   it('marks approximate em findings in text output', async () => {
-    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { padding: 1em; }' });
+    const dir = project({ 'DESIGN.md': DESIGN, ...TOKEN_FILE, 'a.css': '.a { padding: 1em; }' });
     expect((await cli(dir, 'check')).out).toContain('Approximate: em is measured');
   });
 });

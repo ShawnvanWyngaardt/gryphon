@@ -4,7 +4,7 @@ import valueParser, { type Node as ValueNode } from 'postcss-value-parser';
 
 import { parseColor } from '../values/color.js';
 import { parseDimension } from '../values/dimension.js';
-import type { Category, Occurrence } from '../types.js';
+import type { Category, CssVariable, Occurrence } from '../types.js';
 import { NO_IGNORES, parseDirective, sortedLines, type IgnoreInfo } from './ignore.js';
 
 export interface ScanCssOptions {
@@ -24,6 +24,8 @@ export interface ScanCssOptions {
 
 export interface ScanResult {
   occurrences: Occurrence[];
+  /** Custom properties defined in a token file, used for suggested fixes (G4-05). */
+  variables: CssVariable[];
   /** Set when the file could not be parsed (AC2.8). */
   error?: string;
   /** Lines or the whole file suppressed by ignore comments (G4-03). */
@@ -105,6 +107,7 @@ export function scanCss(source: string, file: string, options: ScanCssOptions): 
       const syntax = error as CssSyntaxError;
       return {
         occurrences: [],
+        variables: [],
         ignore: NO_IGNORES,
         error: `could not parse: ${syntax.reason} (line ${syntax.line === undefined ? '?' : syntax.line + (options.lineOffset ?? 0)})`,
       };
@@ -131,6 +134,7 @@ export function scanCss(source: string, file: string, options: ScanCssOptions): 
   };
 
   const occurrences: Occurrence[] = [];
+  const variables: CssVariable[] = [];
 
   const tokenSource = options.tokenSource ?? definesRootTokens(root);
 
@@ -140,10 +144,14 @@ export function scanCss(source: string, file: string, options: ScanCssOptions): 
     // redefinitions anywhere else (D3). Only colours are checked, because
     // a size in a custom property could be spacing, radius or a font size.
     const isCustomProperty = decl.prop.startsWith('--');
-    if (isCustomProperty && tokenSource) return;
+    const parent = decl.parent;
+    if (isCustomProperty && tokenSource) {
+      const scope = parent?.type === 'rule' ? (parent as { selector: string }).selector : ':root';
+      variables.push({ name: decl.prop, value: decl.value.trim(), scope });
+      return;
+    }
     if (!isCustomProperty && isReference(property)) return;
     // @font-face defines a font; it does not use one (found in G3-11).
-    const parent = decl.parent;
     if (
       parent?.type === 'atrule' &&
       (parent as { name?: string }).name?.toLowerCase() === 'font-face'
@@ -199,7 +207,11 @@ export function scanCss(source: string, file: string, options: ScanCssOptions): 
     }
   });
 
-  return { occurrences, ignore: { file: ignoreFile, lines: sortedLines(ignoredLines) } };
+  return {
+    occurrences,
+    variables,
+    ignore: { file: ignoreFile, lines: sortedLines(ignoredLines) },
+  };
 }
 
 type Add = (category: Category, value: string, sourceIndex: number) => void;

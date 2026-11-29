@@ -44,7 +44,8 @@ export function formatText(report: Report, style: Style, options: FormatOptions 
     for (const f of findings) {
       const where = style.dim(`${f.line}:${f.column}`.padEnd(8));
       const severity = f.severity === 'error' ? style.red('error  ') : style.yellow('warning');
-      lines.push(`  ${where} ${severity}  ${f.rule.padEnd(15)}  ${f.message}`);
+      const fix = f.fix === null ? '' : ` Fix: ${f.fix}`;
+      lines.push(`  ${where} ${severity}  ${f.rule.padEnd(15)}  ${f.message}${fix}`);
     }
     lines.push('');
   }
