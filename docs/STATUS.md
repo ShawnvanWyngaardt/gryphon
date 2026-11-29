@@ -71,7 +71,7 @@ What this says:
 
 ## Minor PRs merged without review
 
-Allowed since PR 4 (CI) merged and its four checks became required on `main`. Each merged only with all four checks green.
+Allowed since PR 4 (CI) merged and its four checks became required on `main`. Since the label rename (PR 39) it is `minor-pr`; earlier rows were labelled `minor`. Each merged only with all four checks green.
 
 | Date | PR | Summary |
 | --- | --- | --- |
@@ -84,3 +84,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Ea
 | 2026-11-22 | #28 | G4-07 benchmark: 1,000 generated files timed in CI (limit 15 s, heap 512 MB, no skipped files); measured 1.3 to 1.7 s. SPEC NFR-P1 records the measurement. |
 | 2026-11-22 | #29 | G4-18 CONTRIBUTING.md, including the schemaVersion bump rule (review of PR 12); architecture.md runtime dependency list fixed. Docs only. |
 | 2026-11-22 | #30 | STATUS update for the 22 November session. Docs only. |
+| 2026-11-29 | #39 | Merge-on-green label renamed from `minor` to `minor-pr`, because Dependabot also applies `minor`. Docs only. |

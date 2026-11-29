@@ -57,7 +57,7 @@ The Action and the playground do not exist yet (Gate 4). ADR 0002 says where the
 - **Token sources:** files where tokens are defined are not checked. Without `tokenSources`, any CSS or SCSS file with a `:root` rule defining custom properties counts. With it, only matching files count. See README.
 - **Exit codes:** `0` no problems, `1` problems found, `2` the run failed (`EXIT` in `cli/run.ts`).
 
-## Public contracts: changing these is never `minor`
+## Public contracts: changing these is never `minor-pr`
 
 - The JSON report (`Report` in `core/types.ts`, `schema/report-v1.schema.json`). Any change needs a new schema version.
 - CLI options, exit codes and the help text.

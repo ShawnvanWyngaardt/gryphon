@@ -64,7 +64,7 @@ The reasons behind each choice are in `docs/adr/`.
 
 ## Public contracts
 
-These are public API. Changing them is never a `minor` change and always needs a review:
+These are public API. Changing them is never a `minor-pr` change and always needs a review:
 
 - the JSON report (`Report` in `core/types.ts` and `packages/gryphon-designmd/schema/report-v1.schema.json`);
 - the CLI options, exit codes and help text;
