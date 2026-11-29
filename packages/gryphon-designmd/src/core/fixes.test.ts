@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+
+import { createFixer, googleVariableName, type CssVariable, type FixerOptions } from './fixes.js';
+import type { Category, Finding, RuleId } from './types.js';
+
+/** A finding with only the fields the fixer reads. */
+function finding(
+  category: Category,
+  rule: RuleId,
+  path: string | null,
+  tokenValue = '',
+  distance = 0,
+): Finding {
+  return {
+    file: 'a.css',
+    line: 1,
+    column: 1,
+    property: 'x',
+    value: tokenValue,
+    category,
+    rule,
+    severity: rule === 'off-token' ? 'error' : 'warning',
+    nearest: path === null ? null : { path, value: tokenValue, distance },
+    fix: null,
+    message: '',
+    approximate: false,
+  };
+}
+
+const vars = (entries: Record<string, string>, scope = ':root'): CssVariable[] =>
+  Object.entries(entries).map(([name, value]) => ({ name, value, scope }));
+
+/** The fix text only, for tests that are not about scope. */
+const fixText =
+  (variables: CssVariable[], options?: FixerOptions) =>
+  (f: Finding): string | null =>
+    createFixer(variables, options)(f)?.text ?? null;
+
+describe('createFixer: the project own variable first (AC3.3, decided in PR 34)', () => {
+  const fix = fixText(
+    vars({
+      '--space-2': '8px',
+      '--radius': '8px',
+      '--r': '8px',
+      '--navy': '#084887',
+      '--surface': '#fff',
+      '--on-navy': '#FFFFFF',
+      '--font-mono': "'Roboto Mono', monospace",
+      '--link': 'var(--navy)',
+    }),
+  );
+
+  it('suggests the variable with the same colour, whatever its name', () => {
+    expect(fix(finding('color', 'raw-token-value', 'colors.navy', '#084887'))).toBe('var(--navy)');
+    expect(fix(finding('color', 'raw-token-value', 'colors.primary', 'rgb(8 72 135)'))).toBe(
+      'var(--navy)',
+    );
+  });
+
+  it('prefers the variable named after the token when several have the value', () => {
+    expect(fix(finding('color', 'raw-token-value', 'colors.on-navy', '#FFFFFF'))).toBe(
+      'var(--on-navy)',
+    );
+    expect(fix(finding('color', 'raw-token-value', 'colors.surface', '#FFFFFF'))).toBe(
+      'var(--surface)',
+    );
+  });
+
+  it('needs the token name in the variable name for sizes, so a radius is never offered for spacing', () => {
+    expect(fix(finding('spacing', 'raw-token-value', 'spacing.space-2', '8px'))).toBe(
+      'var(--space-2)',
+    );
+    expect(fix(finding('radius', 'raw-token-value', 'rounded.r', '8px'))).toBe('var(--r)');
+    expect(fix(finding('fontSize', 'raw-token-value', 'typography.body.fontSize', '8px'))).toBe(
+      null,
+    );
+  });
+
+  it('matches a font family by its first family', () => {
+    expect(
+      fix(finding('fontFamily', 'raw-token-value', 'typography.label.fontFamily', 'Roboto Mono')),
+    ).toBe('var(--font-mono)');
+  });
+
+  it('returns null when no variable has the value', () => {
+    expect(fix(finding('color', 'raw-token-value', 'colors.danger', '#C62828'))).toBe(null);
+  });
+
+  it('ignores variables whose value is another variable', () => {
+    const only = fixText(vars({ '--link': 'var(--navy)' }));
+    expect(only(finding('color', 'raw-token-value', 'colors.navy', '#084887'))).toBe(null);
+  });
+
+  it('uses rootPx to compare rem and px', () => {
+    const remFix = fixText(vars({ '--space-2': '0.5rem' }), { rootPx: 16 });
+    expect(remFix(finding('spacing', 'raw-token-value', 'spacing.space-2', '8px'))).toBe(
+      'var(--space-2)',
+    );
+  });
+});
+
+describe('createFixer: off-token findings', () => {
+  const fix = fixText(vars({ '--navy': '#084887', '--space-2': '8px' }));
+
+  it('suggests a colour that looks the same as a token', () => {
+    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.01))).toBe('var(--navy)');
+  });
+
+  it('does not suggest a colour that only looks close, or one with another opacity', () => {
+    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.05))).toBe(null);
+    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0))).toBe(null);
+  });
+
+  it('never suggests a different size: that would change the layout', () => {
+    expect(fix(finding('spacing', 'off-token', 'spacing.space-2', '8px', 2))).toBe(null);
+  });
+
+  it('returns null without a nearest token', () => {
+    expect(fix(finding('fontFamily', 'off-token', null))).toBe(null);
+  });
+});
+
+describe('createFixer: Google naming (config fixNaming "google")', () => {
+  const fix = fixText([], { naming: 'google' });
+
+  it('names variables like @google/design.md export --format css-tailwind', () => {
+    expect(fix(finding('color', 'raw-token-value', 'colors.navy', '#084887'))).toBe(
+      'var(--color-navy)',
+    );
+    expect(fix(finding('spacing', 'raw-token-value', 'spacing.space-2', '8px'))).toBe(
+      'var(--spacing-space-2)',
+    );
+    expect(fix(finding('radius', 'raw-token-value', 'rounded.r-lg', '16px'))).toBe(
+      'var(--radius-r-lg)',
+    );
+    expect(
+      fix(finding('fontSize', 'raw-token-value', 'typography.label-md.fontSize', '12px')),
+    ).toBe('var(--text-label-md)');
+    expect(
+      fix(finding('fontFamily', 'raw-token-value', 'typography.body.fontFamily', 'Inter')),
+    ).toBe('var(--font-body)');
+  });
+
+  it('gives no name for paths the export does not cover', () => {
+    expect(googleVariableName('typography.body.lineHeight')).toBe(null);
+    expect(googleVariableName('components.button.backgroundColor')).toBe(null);
+  });
+});
+
+describe('createFixer: opacity and scope (G4-05, scheduler run)', () => {
+  it('does not suggest a variable for a colour with another opacity', () => {
+    const fix = fixText(vars({ '--bg': '#F7F8FA' }));
+    expect(fix(finding('color', 'off-token', 'colors.bg', '#F7F8FA', 0.0083))).toBe('var(--bg)');
+    const translucent = {
+      ...finding('color', 'off-token', 'colors.bg', '#F7F8FA', 0.0083),
+      value: 'rgba(247, 245, 251, 0.75)',
+    };
+    expect(fix(translucent)).toBe(null);
+  });
+
+  it('prefers a :root variable to one defined under another selector', () => {
+    const fix = createFixer([
+      ...vars({ '--surface': '#fff' }, '.coord'),
+      ...vars({ '--white': '#fff' }),
+    ]);
+    expect(fix(finding('color', 'raw-token-value', 'colors.surface', '#FFFFFF'))).toEqual({
+      text: 'var(--white)',
+      scope: null,
+    });
+  });
+
+  it('says where a scoped variable works when it is the only one', () => {
+    const fix = createFixer(vars({ '--bg': '#F7F8FA' }, '.coord'));
+    expect(fix(finding('color', 'raw-token-value', 'colors.bg', '#F7F8FA'))).toEqual({
+      text: 'var(--bg)',
+      scope: '.coord',
+    });
+  });
+
+  it('counts html as global too', () => {
+    const fix = createFixer(vars({ '--bg': '#F7F8FA' }, 'html'));
+    expect(fix(finding('color', 'raw-token-value', 'colors.bg', '#F7F8FA'))?.scope).toBe(null);
+  });
+});

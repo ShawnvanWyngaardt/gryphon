@@ -8,7 +8,7 @@ import {
   type TemplateChildNode,
 } from '@vue/compiler-dom';
 
-import type { Occurrence } from '../types.js';
+import type { CssVariable, Occurrence } from '../types.js';
 import { scanCss, type ScanResult } from './css.js';
 import { NO_IGNORES, parseDirective, sortedLines } from './ignore.js';
 
@@ -47,13 +47,16 @@ export function scanVue(source: string, file: string, options: ScanVueOptions = 
   } catch (error) {
     return {
       occurrences: [],
+      variables: [],
       ignore: NO_IGNORES,
       error: `could not parse: ${(error as Error).message}`,
     };
   }
-  if (parseError !== undefined) return { occurrences: [], ignore: NO_IGNORES, error: parseError };
+  if (parseError !== undefined)
+    return { occurrences: [], variables: [], ignore: NO_IGNORES, error: parseError };
 
   const occurrences: Occurrence[] = [];
+  const variables: CssVariable[] = [];
   const blocks = root.children.filter((n): n is ElementNode => n.type === NodeTypes.ELEMENT);
 
   // Ignore comments (G4-03): HTML comments anywhere, and
@@ -71,9 +74,10 @@ export function scanVue(source: string, file: string, options: ScanVueOptions = 
     if (block.tag === 'style') {
       const result = scanStyleBlock(source, file, block, options.tokenSource);
       if (result.error !== undefined) {
-        return { occurrences: [], ignore: NO_IGNORES, error: result.error };
+        return { occurrences: [], variables: [], ignore: NO_IGNORES, error: result.error };
       }
       occurrences.push(...result.occurrences);
+      variables.push(...result.variables);
       ignoredLines.push(...result.ignore.lines);
       // gryphon-ignore-file inside a style block ignores that block only.
       if (result.ignore.file) {
@@ -84,13 +88,17 @@ export function scanVue(source: string, file: string, options: ScanVueOptions = 
       for (const attr of styleAttributes(block.children)) {
         const result = scanStyleAttribute(file, attr);
         if (result.error !== undefined) {
-          return { occurrences: [], ignore: NO_IGNORES, error: result.error };
+          return { occurrences: [], variables: [], ignore: NO_IGNORES, error: result.error };
         }
         occurrences.push(...result.occurrences);
       }
     }
   }
-  return { occurrences, ignore: { file: ignoreFile, lines: sortedLines(ignoredLines) } };
+  return {
+    occurrences,
+    variables,
+    ignore: { file: ignoreFile, lines: sortedLines(ignoredLines) },
+  };
 }
 
 function attribute(element: ElementNode, name: string): AttributeNode | undefined {
@@ -105,13 +113,14 @@ function scanStyleBlock(
   block: ElementNode,
   tokenSource: boolean | undefined,
 ): ScanResult {
-  if (attribute(block, 'src') !== undefined) return { occurrences: [], ignore: NO_IGNORES };
+  if (attribute(block, 'src') !== undefined)
+    return { occurrences: [], variables: [], ignore: NO_IGNORES };
   const lang = (attribute(block, 'lang')?.value?.content ?? '').toLowerCase();
   const syntax = STYLE_LANGS[lang];
-  if (syntax === undefined) return { occurrences: [], ignore: NO_IGNORES };
+  if (syntax === undefined) return { occurrences: [], variables: [], ignore: NO_IGNORES };
 
   const content = block.children[0];
-  if (content === undefined) return { occurrences: [], ignore: NO_IGNORES };
+  if (content === undefined) return { occurrences: [], variables: [], ignore: NO_IGNORES };
   const start = content.loc.start;
   const end = block.children.at(-1)?.loc.end ?? content.loc.end;
   return scanCss(source.slice(start.offset, end.offset), file, {
@@ -149,7 +158,7 @@ function styleAttributes(children: TemplateChildNode[]): AttributeNode[] {
 /** A style attribute holds declarations only, so wrap them in a rule for PostCSS. */
 function scanStyleAttribute(file: string, attr: AttributeNode): ScanResult {
   const value = attr.value;
-  if (value === undefined) return { occurrences: [], ignore: NO_IGNORES };
+  if (value === undefined) return { occurrences: [], variables: [], ignore: NO_IGNORES };
   const raw = value.loc.source;
   const quoted = raw.startsWith('"') || raw.startsWith("'");
   const text = quoted ? raw.slice(1, -1) : raw;

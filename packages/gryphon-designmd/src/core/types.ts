@@ -42,6 +42,15 @@ export interface Occurrence extends SourcePosition {
   category: Category;
 }
 
+/** A custom property defined in a token file, such as `--space-2: 8px` (G4-05). */
+export interface CssVariable {
+  name: string;
+  /** The value as written, trimmed. */
+  value: string;
+  /** The selector of the rule that defines it, such as `:root` or `.coord`. `var()` works only inside it. */
+  scope: string;
+}
+
 export type RuleId = 'off-token' | 'raw-token-value';
 
 export type Severity = 'error' | 'warning';

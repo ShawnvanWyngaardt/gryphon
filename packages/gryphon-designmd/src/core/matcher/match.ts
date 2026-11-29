@@ -45,7 +45,7 @@ const CATEGORY_NAME: Record<Category, string> = {
 const APPROXIMATE_NOTE = 'Approximate: em is measured as if the parent font size were 16px.';
 
 const usesEm = (value: string): boolean => /\dem$/i.test(value.trim());
-const familyKey = (value: string): string =>
+export const familyKey = (value: string): string =>
   value
     .trim()
     .replace(/^["']|["']$/g, '')

@@ -91,6 +91,18 @@ describe('scanVue (G4-01)', () => {
     expect(values(false)).toEqual(['#000', '#fff']);
   });
 
+  it('returns the variables of style blocks that are token sources (G4-05)', () => {
+    const sfc =
+      '<style>\n:root { --brand: #000; }\n</style>\n<style scoped>\n.a { --x: #fff; }\n</style>';
+    expect(scanVue(sfc, 'a.vue').variables).toEqual([
+      { name: '--brand', value: '#000', scope: ':root' },
+    ]);
+    expect(scanVue(sfc, 'a.vue', { tokenSource: true }).variables).toEqual([
+      { name: '--brand', value: '#000', scope: ':root' },
+      { name: '--x', value: '#fff', scope: '.a' },
+    ]);
+  });
+
   it('reads ignore comments in templates and in style blocks (G4-03)', () => {
     const sfc = [
       '<template>',

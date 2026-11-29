@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import pkg from '../../package.json' with { type: 'json' };
 import {
   buildReport,
+  createFixer,
   createMatcher,
   parseDesignMd,
   scanCss,
@@ -12,7 +13,9 @@ import {
   ungovernedCategories,
   isSuppressed,
   type Category,
+  type CssVariable,
   type Finding,
+  type ScanResult,
   type SkippedFile,
 } from '../core/index.js';
 import { loadConfig, type Config } from './config.js';
@@ -183,6 +186,10 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   const findings: Finding[] = [];
   const skipped: SkippedFile[] = [];
   let suppressed = 0;
+  // Pass 1: scan every file, so all token file variables are known
+  // before any fix is suggested (G4-05).
+  const scanned: { file: string; result: ScanResult }[] = [];
+  const variables: CssVariable[] = [];
   for (const file of files) {
     const source = readFileSync(resolve(io.cwd, file), 'utf8');
     // With tokenSources in the config, exactly those files hold tokens (D3).
@@ -197,6 +204,17 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
       skipped.push({ file, reason: result.error });
       continue;
     }
+    scanned.push({ file, result });
+    variables.push(...result.variables);
+  }
+
+  // Pass 2: judge each value and suggest a fix (AC3.3).
+  const naming = config.fixNaming ?? 'project';
+  const fixer = createFixer(variables, { ...matcherOptions, naming });
+  // A token's value used raw, with no variable to use instead: one notice
+  // per token, not one warning per line (Shawn, review of PR 34).
+  const unfixable = new Map<string, { value: string; count: number; files: Set<string> }>();
+  for (const { file, result } of scanned) {
     for (const occurrence of result.occurrences) {
       const finding = match(occurrence);
       if (finding === null) continue;
@@ -208,8 +226,32 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
         suppressed += 1;
         continue;
       }
-      findings.push(setting === undefined ? finding : { ...finding, severity: setting });
+      const suggestion = fixer(finding);
+      if (naming === 'project' && suggestion === null && finding.rule === 'raw-token-value') {
+        const token = finding.nearest ?? { path: '', value: '' };
+        const entry = unfixable.get(token.path) ?? {
+          value: token.value,
+          count: 0,
+          files: new Set(),
+        };
+        entry.count += 1;
+        entry.files.add(file);
+        unfixable.set(token.path, entry);
+        continue;
+      }
+      const judged: Finding = { ...finding, fix: suggestion?.text ?? null };
+      if (suggestion?.scope != null) {
+        judged.message += ` The variable is defined only inside ${suggestion.scope}.`;
+      }
+      findings.push(setting === undefined ? judged : { ...judged, severity: setting });
     }
+  }
+  for (const [path, { value, count, files: where }] of unfixable) {
+    const values = count === 1 ? '1 value' : `${count} values`;
+    const inFiles = where.size === 1 ? '1 file equals' : `${where.size} files equal`;
+    io.stderr.write(
+      `${values} in ${inFiles} ${path} (${value}), but no CSS variable in your token files has that value. They are not listed one by one: define a variable for it to get a fix on each line.\n`,
+    );
   }
 
   const report = buildReport({

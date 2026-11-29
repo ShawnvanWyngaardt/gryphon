@@ -38,6 +38,7 @@ describe('loadConfig (AC2.7)', () => {
       tokenSources: ['src/styles/tokens.css'],
       rootPx: 10,
       rules: { 'off-token': 'warning', 'raw-token-value': 'off' },
+      fixNaming: 'google',
     };
     expect(loadConfig(dirWith(config))).toEqual({ ok: true, config, file: CONFIG_FILE });
   });
@@ -67,7 +68,7 @@ describe('loadConfig (AC2.7)', () => {
     [[], 'gryphon.config.json must contain a JSON object.'],
     [
       { colour: 'red' },
-      'gryphon.config.json: unknown option "colour". Known options: design, include, exclude, tokenSources, rootPx, rules.',
+      'gryphon.config.json: unknown option "colour". Known options: design, include, exclude, tokenSources, rootPx, rules, fixNaming.',
     ],
     [{ design: 3 }, 'gryphon.config.json: "design" must be a file path (a string).'],
     [{ include: 'src/**' }, 'gryphon.config.json: "include" must be a list of glob strings.'],
@@ -87,6 +88,7 @@ describe('loadConfig (AC2.7)', () => {
       { rules: { 'off-token': 'loud' } },
       'gryphon.config.json: rule "off-token" must be "error", "warning" or "off".',
     ],
+    [{ fixNaming: 'tailwind' }, 'gryphon.config.json: "fixNaming" must be "project" or "google".'],
   ])('rejects %j', (config, message) => {
     expect(error(dirWith(config))).toBe(message);
   });

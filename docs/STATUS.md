@@ -29,14 +29,15 @@ Last updated: 2026-11-29
 - G4-03 ignore comments (merged, PR 27, approved by Shawn): `gryphon-ignore-next-line` and `gryphon-ignore-file` in CSS, SCSS and HTML comments; every suppressed finding is counted in `summary.suppressed`. Per-block `gryphon-ignore-file` in Vue agreed; the misspelled-directive warning went to Later in BACKLOG. Written tests first.
 - G4-07 benchmark (merged, minor PR 28): 1,000 generated files checked in CI in 1.3 to 1.7 s, against a 15 s limit and a 512 MB heap.
 - G4-18 CONTRIBUTING.md (merged, minor PR 29), including the `schemaVersion` bump rule.
-- G4-23 scheduler re-run (merged, PR 34, approved by Shawn): 28 files, 452 findings, all positions exact, about 390 ms. Found that AC3.3's naming would give wrong fixes on this project. Details in `docs/DOGFOOD.md`.
+- G4-23 scheduler re-run (merged, PR 34, approved by Shawn): 28 files, 452 findings, all positions exact, about 390 ms. Found that AC3.3's naming would give wrong fixes on this project. Details in `docs/DOGFOOD.md`. Shawn: AC3.3 changed as proposed, two palettes after v1, missing-file hints as a small ticket.
+- G4-05 suggested fixes (merged, PR 35, approved by Shawn): the project's own variable with the token's value, global variables first; Google naming with `fixNaming: "google"`; values with no variable become one notice per token. SPEC AC3.3 updated. Scheduler: 302 warnings to 170, every one with a fix; 132 values to 12 notices. Written tests first. Shawn agreed that quiet values do not count toward `--max-warnings`.
+- G4-24 missing-file hints (in review, PR 36): a `design.md` with other letter case is named when `DESIGN.md` is missing; the no-tokens error says tokens go in YAML front matter, or names the token groups. Written tests first.
 
 ## Next
 
 - **Gate 3 approved (PR 15).** D1, D2 and D3 approved.
 - Gate 4 order (Shawn, PR 15): G4-01 Vue scanner, then D2 (G4-21), D1 (G4-20), config file (G4-04) with D3 (G4-22), then the re-run on the club shift scheduler (G4-23). Tailwind, the Action and the playground after that.
-- G4-24 missing-file hints (in review, PR 36): a `design.md` with other letter case is named when `DESIGN.md` is missing; the no-tokens error says tokens go in YAML front matter, or names the token groups. Written tests first.
-- Next ticket: G4-02a (Tailwind part 1).
+- Next: a minor PR adding a generated token file to the benchmark, so it also times the fix path (Shawn, review of PR 35). Then G4-02a (Tailwind part 1).
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
 
