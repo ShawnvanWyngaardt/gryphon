@@ -30,9 +30,10 @@ The Action and the playground do not exist yet (Gate 4). ADR 0002 says where the
 2. `parseDesignMd` (`core/parser/parse.ts`): YAML front matter to a `TokenSet`, with line and column for each token. Resolves `{colors.primary}` references via `core/parser/references.ts`. Returns success or failure with errors, never throws.
 3. `createMatcher` (`core/matcher/match.ts`): builds a function that turns an `Occurrence` into a `Finding`. `ungovernedCategories` lists categories DESIGN.md has no tokens for; those are skipped with one notice each.
 4. `findFiles` (`cli/files.ts`): `.css`, `.scss`, `.vue`, following `.gitignore`, then `include` and `exclude` globs (`cli/glob.ts`).
-5. `scanCss` or `scanVue` (`core/scanner/`): source text to `Occurrence`s with exact line and column. `scanVue` extracts `<style>` blocks and static `style` attributes and calls `scanCss` with a line and column offset.
-6. `buildReport` (`core/report.ts`): sorts findings and counts them.
-7. `formatText` (`cli/format.ts`) or JSON output, then the exit code.
+5. `scanCss` or `scanVue` (`core/scanner/`): source text to `Occurrence`s with exact line and column, plus the CSS variables a token file defines. `scanVue` extracts `<style>` blocks and static `style` attributes and calls `scanCss` with a line and column offset. Every file is scanned before any is judged, so all variables are known.
+6. `createFixer` (`core/fixes.ts`): the suggested fix for each finding, from the project's own variables (AC3.3). A token value with no variable becomes one notice per token instead of a warning per line.
+7. `buildReport` (`core/report.ts`): sorts findings and counts them.
+8. `formatText` (`cli/format.ts`) or JSON output, then the exit code.
 
 ## Module map
 
@@ -43,6 +44,7 @@ The Action and the playground do not exist yet (Gate 4). ADR 0002 says where the
 | `core/values/color.ts` | Any DESIGN.md colour (including `oklch()`, `color-mix()`) to 8-bit sRGB and OKLab, via culori. |
 | `core/values/dimension.ts` | `px`, `rem`, `em` to px. `em` is treated like `rem` and findings are marked `approximate`. |
 | `core/matcher/match.ts` | Exact match gives `raw-token-value` (warning). Otherwise `off-token` (error) with the nearest token: OKLab distance for colours (`SAME_COLOR`, `FAR_COLOR`), px within the same category for sizes. |
+| `core/fixes.ts` | Suggested fixes: the project's variable with the same value (global first, named after the token for sizes), or Google's export name with `fixNaming: "google"`. |
 | `core/scanner/css.ts` | postcss, postcss-scss and postcss-value-parser. Only the first family of a font stack is checked. Colours in custom properties outside token files are checked. |
 | `core/scanner/vue.ts` | Vue SFC scanning. Skips less, stylus and indented sass. |
 | `cli/main.ts` | Bin entry point. Calls `run` with real stdio. |

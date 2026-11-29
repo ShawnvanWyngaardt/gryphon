@@ -225,6 +225,51 @@ describe('scanCss: local redefinitions of colours (D3, approved in PR 15)', () =
   });
 });
 
+describe('scanCss: variables defined in token files (G4-05)', () => {
+  const variables = (source: string, tokenSource?: boolean) =>
+    scanCss(
+      source,
+      'a.css',
+      tokenSource === undefined ? { syntax: 'css' } : { syntax: 'css', tokenSource },
+    ).variables;
+
+  it('returns every custom property a token file defines, with its value as written', () => {
+    expect(
+      variables(':root {\n  --space-2: 8px;\n  --ink: #111 ;\n  --link: var(--ink);\n}'),
+    ).toEqual([
+      { name: '--space-2', value: '8px', scope: ':root' },
+      { name: '--ink', value: '#111', scope: ':root' },
+      { name: '--link', value: 'var(--ink)', scope: ':root' },
+    ]);
+  });
+
+  it('includes definitions outside :root in a token file, such as a scoped palette', () => {
+    expect(variables('.coord { --navy: #084887; }', true)).toEqual([
+      { name: '--navy', value: '#084887', scope: '.coord' },
+    ]);
+  });
+
+  it('records the selector a variable is defined under, because var() only works inside it', () => {
+    expect(
+      variables(
+        '@media (prefers-color-scheme: dark) { :root { --bg: #000; } }\n.coord, .x { --r: 8px; }',
+      ),
+    ).toEqual([
+      { name: '--bg', value: '#000', scope: ':root' },
+      { name: '--r', value: '8px', scope: '.coord, .x' },
+    ]);
+  });
+
+  it('returns nothing for a file that is not a token file', () => {
+    expect(variables('.a { --x: #123456; }')).toEqual([]);
+    expect(variables(':root { --brand: #6366f1; }', false)).toEqual([]);
+  });
+
+  it('returns nothing for a file it cannot parse', () => {
+    expect(variables(':root { --a: 1px;')).toEqual([]);
+  });
+});
+
 describe('scanCss: SCSS', () => {
   it('finds values in nested rules and media queries, with correct lines', () => {
     const scss =

@@ -40,6 +40,32 @@ It checks `.css`, `.scss` and `.vue` files: Vue `<style>` blocks (CSS and SCSS) 
 
 **Do not use `npx gryphon`.** Before our package is published, `npx` cannot find a local command with that name, so it downloads an unrelated npm package called `gryphon` instead. After release, the command will be `npx gryphon-designmd`.
 
+## Suggested fixes
+
+When a value can be replaced by a variable, gryphon says which one, for example:
+
+```text
+  3:12  warning  raw-token-value  8px is the value of spacing.space-2: use the token instead. Fix: var(--space-2)
+```
+
+The fix is text only. gryphon never edits your files. In the JSON report it is the `fix` field.
+
+By default the fix names **your project's own variable** with the token's value, from your token files (see "Token files and local redefinitions" above):
+
+- A variable defined in `:root` or `html` is preferred, because it works everywhere. If the only one is defined under another selector, such as `.coord`, the message says the fix works only inside it.
+- For sizes, the variable must also be named after the token, such as `--space-2` for `spacing.space-2`. A size alone does not say whether it is spacing or a radius.
+- An error gets a fix only when it is a colour that looks the same as a token, with the same opacity. For any other error, the nearest token is a different value, so using it would change the page.
+
+When a value equals a token but **no variable has that value**, gryphon does not list each one. It prints one notice per token instead:
+
+```text
+38 values in 19 files equal typography.secondary.fontSize (14px), but no CSS variable in your token files has that value. They are not listed one by one: define a variable for it to get a fix on each line.
+```
+
+These values do not count as warnings. Add the variable to a token file and they are listed again, each with its fix.
+
+If your CSS comes from `npx @google/design.md export --format css-tailwind`, set `"fixNaming": "google"`. Fixes then use that export's names, such as `var(--color-primary)` or `var(--text-body-md)`, and every value is listed.
+
 ## Ignore comments
 
 To accept a value on purpose, put an ignore comment above it. A reason after a colon is optional but helps reviewers:
@@ -69,7 +95,8 @@ Everything works without a config file. To change the defaults, add `gryphon.con
   "exclude": ["**/legacy/**"],
   "tokenSources": ["src/styles/tokens.css"],
   "rootPx": 16,
-  "rules": { "raw-token-value": "off", "off-token": "error" }
+  "rules": { "raw-token-value": "off", "off-token": "error" },
+  "fixNaming": "project"
 }
 ```
 
@@ -81,6 +108,7 @@ Everything works without a config file. To change the defaults, add `gryphon.con
 | `tokenSources` | Files where your tokens are defined. See "Token files and local redefinitions" below. |
 | `rootPx` | Pixels per `rem` and `em`. Default 16. |
 | `rules` | `"error"`, `"warning"` or `"off"` for `off-token` and `raw-token-value`. |
+| `fixNaming` | How suggested fixes name variables: `"project"` (default) or `"google"`. See "Suggested fixes" below. |
 
 Globs support `**` (any folders), `*` (anything in one folder) and `?` (one character), with `/` between folders.
 

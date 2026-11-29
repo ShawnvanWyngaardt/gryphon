@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-23
+Last updated: 2026-11-29
 
 ## Done
 
@@ -29,19 +29,19 @@ Last updated: 2026-11-23
 - G4-03 ignore comments (merged, PR 27, approved by Shawn): `gryphon-ignore-next-line` and `gryphon-ignore-file` in CSS, SCSS and HTML comments; every suppressed finding is counted in `summary.suppressed`. Per-block `gryphon-ignore-file` in Vue agreed; the misspelled-directive warning went to Later in BACKLOG. Written tests first.
 - G4-07 benchmark (merged, minor PR 28): 1,000 generated files checked in CI in 1.3 to 1.7 s, against a 15 s limit and a 512 MB heap.
 - G4-18 CONTRIBUTING.md (merged, minor PR 29), including the `schemaVersion` bump rule.
-- G4-23 scheduler re-run (in review, PR 34): 28 files, 452 findings, all positions exact, about 390 ms. Found that AC3.3's naming would give wrong fixes on this project. Details in `docs/DOGFOOD.md`.
+- G4-23 scheduler re-run (merged, PR 34, approved by Shawn): 28 files, 452 findings, all positions exact, about 390 ms. Found that AC3.3's naming would give wrong fixes on this project. Details in `docs/DOGFOOD.md`. Shawn: AC3.3 changed as proposed, two palettes after v1, missing-file hints as a small ticket.
+- G4-05 suggested fixes (in review): the project's own variable with the token's value, global variables first; Google naming with `fixNaming: "google"`; values with no variable become one notice per token. SPEC AC3.3 updated. Scheduler: 302 warnings to 170, every one with a fix; 132 values to 12 notices. Written tests first.
 
 ## Next
 
 - **Gate 3 approved (PR 15).** D1, D2 and D3 approved.
 - Gate 4 order (Shawn, PR 15): G4-01 Vue scanner, then D2 (G4-21), D1 (G4-20), config file (G4-04) with D3 (G4-22), then the re-run on the club shift scheduler (G4-23). Tailwind, the Action and the playground after that.
-- Next ticket: G4-02a (Tailwind part 1), because G4-05 is blocked (see below).
+- Next ticket: G4-24 missing-file hints (approved in PR 34), then G4-02a (Tailwind part 1).
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
 
 ## Blocked
 
-- **G4-05 (suggested fixes) waits on Shawn: change AC3.3?** AC3.3 names the fix's CSS variable the way Google's `export --format css-tailwind` would. On the scheduler that gives variables that do not exist (`--color-navy`), and one that exists with a different value (`--color-bg`). Proposal: suggest the project's own variable with the same value, found in its token files, and when there is none, name the DESIGN.md token and say no CSS variable defines it. See `docs/DOGFOOD.md`, G4-23.
 - The picomatch advisory (dev-only, no fix yet) is accepted; the PR gate now audits runtime dependencies only, and `audit.yml` runs the full audit weekly (PR 25). Shawn: switch on Dependabot security alerts in the repo settings.
 
 ## Gate 3: estimated versus actual size
