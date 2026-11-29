@@ -5,6 +5,11 @@
 // process, Node start-up included, as users run it. Fails when the run
 // takes longer than the limit, or when the heap goes over 512 MB.
 //
+// A token file with a variable for each DESIGN.md token is added, so
+// suggested fixes (G4-05) are timed with real variables, as in a real
+// project. Without it, every exact match would be a quiet notice and the
+// fix lookup would never succeed (Shawn, review of PR 35).
+//
 // Usage: npm run build && npm run bench
 // BENCH_LIMIT_MS overrides the time limit (default 15000, the CI limit
 // agreed in SPEC NFR-P1; the laptop target is 10000).
@@ -16,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import process from 'node:process';
+import { readFileSync } from 'node:fs';
 
 const FILES = 1000;
 const LINES_PER_FILE = 150;
@@ -23,6 +29,9 @@ const LIMIT_MS = Number(process.env.BENCH_LIMIT_MS ?? 15000);
 const HEAP_MB = 512;
 const root = resolve(import.meta.dirname, '..');
 const cli = join(root, 'packages/gryphon-designmd/dist/src/cli/main.js');
+const { parseDesignMd } = await import(
+  join(root, 'packages/gryphon-designmd/dist/src/core/index.js')
+);
 
 // Small deterministic random generator (mulberry32), so every run checks the same files.
 let seed = 20261122;
@@ -88,8 +97,27 @@ function vueFile(lines) {
   );
 }
 
+/** `:root` variables named the way many projects name them, such as `--space-sm` for `spacing.sm`. */
+function tokenFile() {
+  const parsed = parseDesignMd(readFileSync(join(root, 'DESIGN.md'), 'utf8'));
+  if (!parsed.ok) throw new Error(`DESIGN.md: ${parsed.error.message}`);
+  const prefix = { colors: 'color', spacing: 'space', rounded: 'radius' };
+  const lines = [];
+  for (const { path, value } of parsed.tokens.tokens) {
+    const [group, name, property] = path.split('.');
+    let variable;
+    if (group === 'typography' && property === 'fontSize') variable = `--text-${name}`;
+    else if (group === 'typography' && property === 'fontFamily') variable = `--font-${name}`;
+    else if (prefix[group] !== undefined) variable = `--${prefix[group]}-${name}`;
+    if (variable !== undefined) lines.push(`  ${variable}: ${value};`);
+  }
+  return `:root {\n${lines.join('\n')}\n}\n`;
+}
+
 const dir = mkdtempSync(join(tmpdir(), 'gryphon-bench-'));
 try {
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'tokens.css'), tokenFile());
   for (let n = 0; n < FILES; n++) {
     const folder = join(dir, 'src', `area-${n % 20}`);
     mkdirSync(folder, { recursive: true });
@@ -124,8 +152,9 @@ try {
     process.exit(1);
   }
   const report = JSON.parse(result.stdout);
-  if (report.summary.files !== FILES) {
-    console.error(`Expected ${FILES} files checked, got ${report.summary.files}.`);
+  // The generated files plus the token file.
+  if (report.summary.files !== FILES + 1) {
+    console.error(`Expected ${FILES + 1} files checked, got ${report.summary.files}.`);
     process.exit(1);
   }
   // Every file must be scanned for real: a skipped file costs almost nothing.
@@ -135,9 +164,17 @@ try {
     process.exit(1);
   }
 
+  // The fix path must really run: if no finding has a fix, the token
+  // file or the lookup is broken, and the timing would not cover G4-05.
+  const fixed = report.findings.filter((f) => f.fix !== null).length;
+  if (fixed === 0) {
+    console.error('No finding has a suggested fix: the token file is not being used.');
+    process.exit(1);
+  }
+
   const findings = report.summary.errors + report.summary.warnings;
   console.log(
-    `Checked ${FILES} files (about ${FILES * LINES_PER_FILE} lines, none skipped) in ${ms} ms, ${findings} findings.`,
+    `Checked ${FILES} files (about ${FILES * LINES_PER_FILE} lines, none skipped) in ${ms} ms, ${findings} findings, ${fixed} with a fix.`,
   );
   console.log(`Limit: ${LIMIT_MS} ms (NFR-P1), heap capped at ${HEAP_MB} MB (NFR-P3).`);
   if (ms > LIMIT_MS) {
