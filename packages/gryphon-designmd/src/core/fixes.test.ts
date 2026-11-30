@@ -184,6 +184,24 @@ describe('createFixer: opacity and scope (G4-05, scheduler run)', () => {
   });
 });
 
+describe('createFixer: Tailwind classes (G4-02a)', () => {
+  it('suggests no CSS variable for a class: the fix there is a class name, in G4-02b', () => {
+    const fix = fixText(vars({ '--space-2': '8px' }));
+    const cls = {
+      ...finding('spacing', 'raw-token-value', 'spacing.space-2', '8px'),
+      property: 'class',
+    };
+    expect(fix(cls)).toBe(null);
+  });
+
+  it('gives a class no fix even after the same token was cached for CSS', () => {
+    const fix = fixText(vars({ '--space-2': '8px' }));
+    const css = finding('spacing', 'raw-token-value', 'spacing.space-2', '8px');
+    expect(fix(css)).toBe('var(--space-2)');
+    expect(fix({ ...css, property: 'class' })).toBe(null);
+  });
+});
+
 describe('createFixer: one lookup per token (benchmark, PR 40)', () => {
   it('keys the lookup on category, path and value, not the path alone', () => {
     const fix = fixText(vars({ '--a': '#111111', '--b': '#222222' }));

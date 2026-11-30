@@ -245,7 +245,7 @@ export function createMatcher(
     );
   }
 
-  return (occurrence) => {
+  const judge = (occurrence: Occurrence): Finding | null => {
     switch (occurrence.category) {
       case 'color':
         return matchColor(occurrence);
@@ -256,5 +256,18 @@ export function createMatcher(
       case 'fontSize':
         return matchSize(occurrence, occurrence.category);
     }
+  };
+
+  return (occurrence) => {
+    const { resolved, ...rest } = occurrence;
+    if (resolved === undefined) return judge(rest);
+    // A Tailwind class: judge its CSS value, then name the class as
+    // written, with that value, at the start of the message.
+    const finding = judge({ ...rest, value: resolved });
+    if (finding === null) return null;
+    const message = finding.message.startsWith(resolved)
+      ? `${occurrence.value} (${resolved})${finding.message.slice(resolved.length)}`
+      : finding.message;
+    return { ...finding, value: occurrence.value, message };
   };
 }

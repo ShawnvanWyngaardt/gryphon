@@ -12,6 +12,7 @@ import {
   scanVue,
   ungovernedCategories,
   isSuppressed,
+  usesTailwind,
   type Category,
   type CssVariable,
   type Finding,
@@ -76,6 +77,26 @@ function otherCase(cwd: string, path: string): string | undefined {
   const found = entries.find((e) => e !== name && e.toLowerCase() === name.toLowerCase());
   if (found === undefined) return undefined;
   return dir === '.' ? found : `${dir}/${found}`;
+}
+
+/** True when package.json in `cwd` lists Tailwind. It is read as JSON, never run. */
+function dependsOnTailwind(cwd: string): boolean {
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(resolve(cwd, 'package.json'), 'utf8'));
+  } catch {
+    return false;
+  }
+  if (typeof data !== 'object' || data === null) return false;
+  const record = data as Record<string, unknown>;
+  return ['dependencies', 'devDependencies', 'peerDependencies'].some((field) => {
+    const deps = record[field];
+    return (
+      typeof deps === 'object' &&
+      deps !== null &&
+      Object.keys(deps).some((name) => name === 'tailwindcss' || name.startsWith('@tailwindcss/'))
+    );
+  });
 }
 
 /** The whole CLI as a function, so it can be tested without a process. */
@@ -190,15 +211,21 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   // before any fix is suggested (G4-05).
   const scanned: { file: string; result: ScanResult }[] = [];
   const variables: CssVariable[] = [];
-  for (const file of files) {
-    const source = readFileSync(resolve(io.cwd, file), 'utf8');
+  const sources = files.map((file) => ({
+    file,
+    source: readFileSync(resolve(io.cwd, file), 'utf8'),
+  }));
+  // Class attributes are read only in Tailwind projects: elsewhere `p-4`
+  // may be a Bootstrap or home-made class with another value (G4-02a).
+  const tailwind = dependsOnTailwind(io.cwd) || sources.some(({ source }) => usesTailwind(source));
+  for (const { file, source } of sources) {
     // With tokenSources in the config, exactly those files hold tokens (D3).
     const tokenSource =
       config.tokenSources === undefined
         ? {}
         : { tokenSource: matchesAny(config.tokenSources, file) };
     const result = file.endsWith('.vue')
-      ? scanVue(source, file, tokenSource)
+      ? scanVue(source, file, { ...tokenSource, tailwind })
       : scanCss(source, file, { syntax: file.endsWith('.scss') ? 'scss' : 'css', ...tokenSource });
     if (result.error !== undefined) {
       skipped.push({ file, reason: result.error });

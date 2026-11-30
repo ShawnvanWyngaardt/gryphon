@@ -109,6 +109,9 @@ export function createFixer(
   return (finding) => {
     const nearest = finding.nearest;
     if (nearest === null) return null;
+    // A Tailwind class is fixed with another class, from the project's
+    // @theme names (G4-02b), not with a CSS variable.
+    if (finding.property === 'class') return null;
     if (finding.rule === 'off-token') {
       // Only a colour that looks the same, with the same opacity, can be
       // swapped for the token without changing the page.

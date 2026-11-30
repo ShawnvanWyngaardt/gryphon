@@ -8,9 +8,10 @@ import {
   type TemplateChildNode,
 } from '@vue/compiler-dom';
 
-import type { CssVariable, Occurrence } from '../types.js';
+import type { CssVariable, Occurrence, SourcePosition } from '../types.js';
 import { scanCss, type ScanResult } from './css.js';
 import { NO_IGNORES, parseDirective, sortedLines } from './ignore.js';
+import { tailwindOccurrences } from './tailwind.js';
 
 /** Style block languages we can read. Others (less, stylus, indented sass) are skipped. */
 const STYLE_LANGS: Record<string, 'css' | 'scss'> = { '': 'css', css: 'css', scss: 'scss' };
@@ -22,7 +23,8 @@ const STYLE_LANGS: Record<string, 'css' | 'scss'> = { '': 'css', css: 'css', scs
  *
  * Not read, on purpose: bound `:style` (a JavaScript expression),
  * `<script>`, and `<style src>` (the CSS file is scanned on its own).
- * `class` attributes are read with Tailwind support (G4-02a).
+ * Static `class` attributes are read as Tailwind classes when the
+ * project uses Tailwind (G4-02a); bound `:class` comes in G4-02b.
  *
  * Uses Vue's own template parser for parsing only; nothing is
  * compiled or run (ADR 0004).
@@ -30,6 +32,8 @@ const STYLE_LANGS: Record<string, 'css' | 'scss'> = { '': 'css', css: 'css', scs
 export interface ScanVueOptions {
   /** Passed to each style block; see ScanCssOptions.tokenSource (D3). */
   tokenSource?: boolean;
+  /** Read static `class` attributes as Tailwind classes (G4-02a). Default false. */
+  tailwind?: boolean;
 }
 
 export function scanVue(source: string, file: string, options: ScanVueOptions = {}): ScanResult {
@@ -85,7 +89,12 @@ export function scanVue(source: string, file: string, options: ScanVueOptions = 
           ignoredLines.push(line);
       }
     } else if (block.tag === 'template') {
-      for (const attr of styleAttributes(block.children)) {
+      if (options.tailwind === true) {
+        for (const attr of attributesNamed(block.children, 'class')) {
+          occurrences.push(...classOccurrences(file, attr));
+        }
+      }
+      for (const attr of attributesNamed(block.children, 'style')) {
         const result = scanStyleAttribute(file, attr);
         if (result.error !== undefined) {
           return { occurrences: [], variables: [], ignore: NO_IGNORES, error: result.error };
@@ -143,16 +152,36 @@ function comments(
   return found;
 }
 
-/** All static `style` attributes in the template, depth first. */
-function styleAttributes(children: TemplateChildNode[]): AttributeNode[] {
+/** All static attributes with this name in the template, depth first. */
+function attributesNamed(children: TemplateChildNode[], name: string): AttributeNode[] {
   const found: AttributeNode[] = [];
   for (const child of children) {
     if (child.type !== NodeTypes.ELEMENT) continue;
-    const style = attribute(child, 'style');
-    if (style?.value !== undefined) found.push(style);
-    found.push(...styleAttributes(child.children));
+    const attr = attribute(child, name);
+    if (attr?.value !== undefined) found.push(attr);
+    found.push(...attributesNamed(child.children, name));
   }
   return found;
+}
+
+/** Tailwind classes in a static `class` attribute, with positions in the file. */
+function classOccurrences(file: string, attr: AttributeNode): Occurrence[] {
+  const value = attr.value;
+  if (value === undefined) return [];
+  const raw = value.loc.source;
+  const quoted = raw.startsWith('"') || raw.startsWith("'");
+  const text = quoted ? raw.slice(1, -1) : raw;
+  const first = { line: value.loc.start.line, column: value.loc.start.column + (quoted ? 1 : 0) };
+  // Counted from the attribute's own start, so a long file is not re-read per class.
+  const at = (index: number): SourcePosition => {
+    const before = text.slice(0, index);
+    const lines = before.split('\n');
+    const last = lines.length - 1;
+    return last === 0
+      ? { line: first.line, column: first.column + index }
+      : { line: first.line + last, column: (lines[last]?.length ?? 0) + 1 };
+  };
+  return tailwindOccurrences(text, file, at);
 }
 
 /** A style attribute holds declarations only, so wrap them in a rule for PostCSS. */
