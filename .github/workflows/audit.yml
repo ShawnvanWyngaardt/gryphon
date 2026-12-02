@@ -29,6 +29,60 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Accepted dev-only advisories are listed in docs/SPEC.md section 8.2.
-      # This job stays red until each one is fixed upstream and updated.
-      - run: npm audit --audit-level=high
+      # Fails on any high or critical advisory that is not accepted below,
+      # and on any accepted advisory past its review date, so an accepted
+      # risk cannot be forgotten. An accepted advisory that npm no longer
+      # reports only gives a warning: remove it from the list.
+      # Each entry is also in docs/SPEC.md section 8.2, with the full reason.
+      - name: npm audit, with accepted advisories
+        env:
+          ACCEPTED: |
+            [
+              {
+                "id": "GHSA-ghv9-86vm-4v8m",
+                "package": "cross-spawn",
+                "reason": "Dev-only (via ESLint), Windows batch files only; the fix (7.1.x) is younger than our 7-day rule.",
+                "accepted": "Shawn, 2 December 2026",
+                "review": "2026-12-06"
+              }
+            ]
+        run: |
+          npm audit --json > audit.json || true
+          node --input-type=module <<'SCRIPT'
+          import { readFileSync } from 'node:fs';
+          const accepted = JSON.parse(process.env.ACCEPTED);
+          const report = JSON.parse(readFileSync('audit.json', 'utf8'));
+          if (report.vulnerabilities === undefined) {
+            console.log(`::error::npm audit gave no report: ${JSON.stringify(report).slice(0, 500)}`);
+            process.exit(1);
+          }
+          const today = new Date().toISOString().slice(0, 10);
+          const found = new Map();
+          for (const [name, entry] of Object.entries(report.vulnerabilities)) {
+            for (const via of entry.via) {
+              if (typeof via !== 'object' || !['high', 'critical'].includes(via.severity)) continue;
+              const id = /GHSA-[\w-]+/.exec(via.url ?? '')?.[0] ?? `npm-${via.source}`;
+              found.set(id, { name, severity: via.severity, title: via.title });
+            }
+          }
+          let failed = false;
+          for (const [id, { name, severity, title }] of found) {
+            const entry = accepted.find((a) => a.id === id);
+            if (entry === undefined) {
+              console.log(`::error::New ${severity} advisory ${id} in ${name}: ${title}`);
+              failed = true;
+            } else if (entry.review < today) {
+              console.log(`::error::${id} in ${name} was accepted until ${entry.review}. Fix it, or review and renew the acceptance.`);
+              failed = true;
+            } else {
+              console.log(`Accepted until ${entry.review}: ${id} in ${name} (${entry.reason})`);
+            }
+          }
+          for (const entry of accepted) {
+            if (!found.has(entry.id)) {
+              console.log(`::warning::${entry.id} (${entry.package}) is accepted but no longer reported. Remove it from the list.`);
+            }
+          }
+          if (!failed) console.log(`No unaccepted high or critical advisories (${found.size} found, all accepted).`);
+          process.exit(failed ? 1 : 0);
+          SCRIPT

@@ -21,7 +21,7 @@ Runs on every PR and every push to `main`. All checks are required on `main`.
 | Tests and coverage | Node 22, 24 and 26 |
 | Tests on Windows (Node 24) | tests, build and self-check, because Shawn runs gryphon on Windows |
 
-`audit.yml` runs the full audit, dev tools included, weekly and on push to `main`. It is not a required check. Accepted dev-only advisories are listed in `docs/SPEC.md` section 8.2.
+`audit.yml` runs the full audit, dev tools included, weekly and on push to `main`. It is not a required check. It fails on any high or critical advisory not in its accepted list, and on any accepted one past its review date. Each accepted advisory has an id, a reason and a review date in the workflow, and a row in `docs/SPEC.md` section 8.2. Accepting an advisory is Shawn's decision.
 
 ## Rules for CI and dependencies
 

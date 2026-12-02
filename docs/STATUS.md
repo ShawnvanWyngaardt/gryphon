@@ -35,13 +35,14 @@ Last updated: 2026-12-02
 - Label rename (merged, minor PR 39): the merge-on-green label is now `minor-pr`, because Dependabot also applies `minor`.
 - Benchmark token file (merged, minor PR 40) and suggested-fix cache (minor PR 41): the benchmark times fixes with real variables, about 1.1 to 1.3 s with the cache.
 - G4-02a Tailwind part 1 (merged, PR 42, approved by Shawn): static `class` attributes in Vue templates, in Tailwind projects only, resolved with Tailwind v4.3.5's default theme (copied with attribution, ADR 0004). Written tests first.
-- G4-02b Tailwind part 2 (in review, PR 43): the project's `@theme` (theme names are on-token, class fixes from them), `@apply`, plain `:class` literals, config `tailwind` override, and a CI check that the copied Tailwind theme matches its source. Dogfooded on shadcn-vue (5,321 files, 387 findings, three bugs found and fixed). Written tests first.
+- G4-02b Tailwind part 2 (merged, PR 43, approved by Shawn; FIX_COLOR 0.005 agreed): the project's `@theme` (theme names are on-token, class fixes from them), `@apply`, plain `:class` literals, config `tailwind` override, and a CI check that the copied Tailwind theme matches its source. Dogfooded on shadcn-vue (5,321 files, 387 findings, three bugs found and fixed). Written tests first.
 
 ## Next
 
 - **Gate 3 approved (PR 15).** D1, D2 and D3 approved.
 - Gate 4 order (Shawn, PR 15): G4-01 Vue scanner, then D2 (G4-21), D1 (G4-20), config file (G4-04) with D3 (G4-22), then the re-run on the club shift scheduler (G4-23). Tailwind, the Action and the playground after that.
-- Next ticket: G4-08 (GitHub Action), the next in `docs/BACKLOG.md`.
+- Next ticket: G4-08 (GitHub Action), the next in `docs/BACKLOG.md`. Shawn: from the Action on, keep PRs under about 500 lines and split where natural.
+- **6 December 2026:** update `cross-spawn` to 7.1.x (dependency PR, not minor) and remove its entry from the accepted list in `audit.yml`. After that date the Audit workflow fails until this is done.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
 
@@ -91,3 +92,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-11-29 | #39 | Merge-on-green label renamed from `minor` to `minor-pr`, because Dependabot also applies `minor`. Docs only. |
 | 2026-11-29 | #40 | Benchmark gets a token file generated from DESIGN.md, so suggested fixes are timed (review of PR 35); fails if no finding has a fix. 2.2 to 3.0 s. |
 | 2026-11-29 | #41 | Suggested-fix lookup cached per token: benchmark 2.2 to 3.0 s down to 1.1 to 1.3 s; test helper fixed so tests reuse one fixer. |
+| 2026-12-02 | #44 | `audit.yml` lists accepted advisories by id with a reason and review date; unaccepted ones and expired acceptances fail the run. `cross-spawn` accepted until 6 December (Shawn). Workflow and docs only. |
