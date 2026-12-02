@@ -5,6 +5,8 @@ import valueParser, { type Node as ValueNode } from 'postcss-value-parser';
 import { parseColor } from '../values/color.js';
 import { parseDimension } from '../values/dimension.js';
 import type { Category, CssVariable, Occurrence } from '../types.js';
+import type { ProjectTheme } from './tailwind-project.js';
+import { tailwindOccurrences } from './tailwind.js';
 import { NO_IGNORES, parseDirective, sortedLines, type IgnoreInfo } from './ignore.js';
 
 export interface ScanCssOptions {
@@ -20,6 +22,10 @@ export interface ScanCssOptions {
    * counts as a token file if a `:root` rule defines custom properties.
    */
   tokenSource?: boolean;
+  /** Read Tailwind `@apply` rules (G4-02b). Default false. */
+  tailwind?: boolean;
+  /** The project's Tailwind theme, for `@apply` classes. */
+  theme?: ProjectTheme;
 }
 
 export interface ScanResult {
@@ -206,6 +212,19 @@ export function scanCss(source: string, file: string, options: ScanCssOptions): 
       ignoreFile ||= root.nodes.slice(0, index).every((node) => node.type === 'comment');
     }
   });
+
+  // Tailwind @apply: its classes are checked like class attributes (G4-02b).
+  if (options.tailwind === true) {
+    root.walkAtRules('apply', (rule) => {
+      const start = rule.source?.start?.offset;
+      if (start === undefined) return;
+      const params = (rule.raws as { params?: { raw?: string } }).params?.raw ?? rule.params;
+      const paramsStart = start + 1 + rule.name.length + (rule.raws.afterName ?? '').length;
+      occurrences.push(
+        ...tailwindOccurrences(params, file, (i) => position(paramsStart + i), options.theme),
+      );
+    });
+  }
 
   return {
     occurrences,

@@ -5,12 +5,14 @@ import {
   type CommentNode,
   type ElementNode,
   type RootNode,
+  type SimpleExpressionNode,
   type TemplateChildNode,
 } from '@vue/compiler-dom';
 
 import type { CssVariable, Occurrence, SourcePosition } from '../types.js';
 import { scanCss, type ScanResult } from './css.js';
 import { NO_IGNORES, parseDirective, sortedLines } from './ignore.js';
+import type { ProjectTheme } from './tailwind-project.js';
 import { tailwindOccurrences } from './tailwind.js';
 
 /** Style block languages we can read. Others (less, stylus, indented sass) are skipped. */
@@ -23,8 +25,8 @@ const STYLE_LANGS: Record<string, 'css' | 'scss'> = { '': 'css', css: 'css', scs
  *
  * Not read, on purpose: bound `:style` (a JavaScript expression),
  * `<script>`, and `<style src>` (the CSS file is scanned on its own).
- * Static `class` attributes are read as Tailwind classes when the
- * project uses Tailwind (G4-02a); bound `:class` comes in G4-02b.
+ * In a Tailwind project, classes are read too: static `class`
+ * attributes, string literals in a bound `:class` and `@apply`.
  *
  * Uses Vue's own template parser for parsing only; nothing is
  * compiled or run (ADR 0004).
@@ -32,8 +34,14 @@ const STYLE_LANGS: Record<string, 'css' | 'scss'> = { '': 'css', css: 'css', scs
 export interface ScanVueOptions {
   /** Passed to each style block; see ScanCssOptions.tokenSource (D3). */
   tokenSource?: boolean;
-  /** Read static `class` attributes as Tailwind classes (G4-02a). Default false. */
+  /**
+   * Read Tailwind classes (G4-02a, G4-02b): static `class` attributes,
+   * string literals in a bound `:class`, and `@apply` in style blocks.
+   * Default false.
+   */
   tailwind?: boolean;
+  /** The project's Tailwind theme (G4-02b). */
+  theme?: ProjectTheme;
 }
 
 export function scanVue(source: string, file: string, options: ScanVueOptions = {}): ScanResult {
@@ -76,7 +84,7 @@ export function scanVue(source: string, file: string, options: ScanVueOptions = 
 
   for (const block of blocks) {
     if (block.tag === 'style') {
-      const result = scanStyleBlock(source, file, block, options.tokenSource);
+      const result = scanStyleBlock(source, file, block, options);
       if (result.error !== undefined) {
         return { occurrences: [], variables: [], ignore: NO_IGNORES, error: result.error };
       }
@@ -91,7 +99,10 @@ export function scanVue(source: string, file: string, options: ScanVueOptions = 
     } else if (block.tag === 'template') {
       if (options.tailwind === true) {
         for (const attr of attributesNamed(block.children, 'class')) {
-          occurrences.push(...classOccurrences(file, attr));
+          occurrences.push(...classOccurrences(file, attr, options.theme));
+        }
+        for (const exp of boundClasses(block.children)) {
+          occurrences.push(...boundClassOccurrences(file, exp, options.theme));
         }
       }
       for (const attr of attributesNamed(block.children, 'style')) {
@@ -120,8 +131,9 @@ function scanStyleBlock(
   source: string,
   file: string,
   block: ElementNode,
-  tokenSource: boolean | undefined,
+  options: ScanVueOptions,
 ): ScanResult {
+  const { tokenSource, tailwind, theme } = options;
   if (attribute(block, 'src') !== undefined)
     return { occurrences: [], variables: [], ignore: NO_IGNORES };
   const lang = (attribute(block, 'lang')?.value?.content ?? '').toLowerCase();
@@ -137,6 +149,8 @@ function scanStyleBlock(
     lineOffset: start.line - 1,
     columnOffset: start.column - 1,
     ...(tokenSource === undefined ? {} : { tokenSource }),
+    ...(tailwind === undefined ? {} : { tailwind }),
+    ...(theme === undefined ? {} : { theme }),
   });
 }
 
@@ -164,24 +178,74 @@ function attributesNamed(children: TemplateChildNode[], name: string): Attribute
   return found;
 }
 
+/**
+ * Turns an index in `text` into a position in the file, given where
+ * `text` starts. Counted from that start, so a long file is not re-read.
+ */
+function positionsIn(text: string, first: SourcePosition): (index: number) => SourcePosition {
+  return (index) => {
+    const lines = text.slice(0, index).split('\n');
+    const last = lines.length - 1;
+    return last === 0
+      ? { line: first.line, column: first.column + index }
+      : { line: first.line + last, column: (lines[last]?.length ?? 0) + 1 };
+  };
+}
+
 /** Tailwind classes in a static `class` attribute, with positions in the file. */
-function classOccurrences(file: string, attr: AttributeNode): Occurrence[] {
+function classOccurrences(file: string, attr: AttributeNode, theme?: ProjectTheme): Occurrence[] {
   const value = attr.value;
   if (value === undefined) return [];
   const raw = value.loc.source;
   const quoted = raw.startsWith('"') || raw.startsWith("'");
   const text = quoted ? raw.slice(1, -1) : raw;
   const first = { line: value.loc.start.line, column: value.loc.start.column + (quoted ? 1 : 0) };
-  // Counted from the attribute's own start, so a long file is not re-read per class.
-  const at = (index: number): SourcePosition => {
-    const before = text.slice(0, index);
-    const lines = before.split('\n');
-    const last = lines.length - 1;
-    return last === 0
-      ? { line: first.line, column: first.column + index }
-      : { line: first.line + last, column: (lines[last]?.length ?? 0) + 1 };
-  };
-  return tailwindOccurrences(text, file, at);
+  return tailwindOccurrences(text, file, positionsIn(text, first), theme);
+}
+
+/** The expressions of bound `:class` and `v-bind:class` attributes, depth first. */
+function boundClasses(children: TemplateChildNode[]): SimpleExpressionNode[] {
+  const found: SimpleExpressionNode[] = [];
+  for (const child of children) {
+    if (child.type !== NodeTypes.ELEMENT) continue;
+    for (const prop of child.props) {
+      if (
+        prop.type === NodeTypes.DIRECTIVE &&
+        prop.name === 'bind' &&
+        prop.arg?.type === NodeTypes.SIMPLE_EXPRESSION &&
+        prop.arg.content === 'class' &&
+        prop.exp?.type === NodeTypes.SIMPLE_EXPRESSION
+      ) {
+        found.push(prop.exp);
+      }
+    }
+    found.push(...boundClasses(child.children));
+  }
+  return found;
+}
+
+/**
+ * Tailwind classes in the string literals of a bound `:class`, such as
+ * `['p-4', on ? 'bg-black' : '']` or `{ 'rounded-lg': x }`. The
+ * expression is not run or parsed as JavaScript: only its plain string
+ * literals are read. A template literal with `${}` is skipped, because
+ * its classes are built at run time.
+ */
+function boundClassOccurrences(
+  file: string,
+  exp: SimpleExpressionNode,
+  theme?: ProjectTheme,
+): Occurrence[] {
+  const text = exp.loc.source;
+  const at = positionsIn(text, exp.loc.start);
+  const occurrences: Occurrence[] = [];
+  for (const match of text.matchAll(/'([^'\\\n]*)'|"([^"\\\n]*)"|`([^`\\]*)`/g)) {
+    const literal = match[1] ?? match[2] ?? match[3] ?? '';
+    if (literal.includes('${')) continue;
+    const start = match.index + 1;
+    occurrences.push(...tailwindOccurrences(literal, file, (i) => at(start + i), theme));
+  }
+  return occurrences;
 }
 
 /** A style attribute holds declarations only, so wrap them in a rule for PostCSS. */

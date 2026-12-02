@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createFixer, googleVariableName, type CssVariable, type FixerOptions } from './fixes.js';
+import { mergeThemes, readTheme } from './scanner/tailwind-project.js';
 import type { Category, Finding, RuleId } from './types.js';
 
 /** A finding with only the fields the fixer reads. */
@@ -104,7 +105,7 @@ describe('createFixer: off-token findings', () => {
   const fix = fixText(vars({ '--navy': '#084887', '--space-2': '8px' }));
 
   it('suggests a colour that looks the same as a token', () => {
-    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.01))).toBe('var(--navy)');
+    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.004))).toBe('var(--navy)');
   });
 
   it('does not suggest a colour that only looks close, or one with another opacity', () => {
@@ -151,9 +152,9 @@ describe('createFixer: Google naming (config fixNaming "google")', () => {
 describe('createFixer: opacity and scope (G4-05, scheduler run)', () => {
   it('does not suggest a variable for a colour with another opacity', () => {
     const fix = fixText(vars({ '--bg': '#F7F8FA' }));
-    expect(fix(finding('color', 'off-token', 'colors.bg', '#F7F8FA', 0.0083))).toBe('var(--bg)');
+    expect(fix(finding('color', 'off-token', 'colors.bg', '#F7F8FA', 0.004))).toBe('var(--bg)');
     const translucent = {
-      ...finding('color', 'off-token', 'colors.bg', '#F7F8FA', 0.0083),
+      ...finding('color', 'off-token', 'colors.bg', '#F7F8FA', 0.004),
       value: 'rgba(247, 245, 251, 0.75)',
     };
     expect(fix(translucent)).toBe(null);
@@ -213,7 +214,89 @@ describe('createFixer: one lookup per token (benchmark, PR 40)', () => {
 
   it('still applies the off-token rules on every finding', () => {
     const fix = fixText(vars({ '--navy': '#084887' }));
-    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.01))).toBe('var(--navy)');
+    expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.004))).toBe('var(--navy)');
     expect(fix(finding('color', 'off-token', 'colors.navy', '#084887', 0.05))).toBe(null);
+  });
+});
+
+describe('createFixer: Tailwind class fixes from the project theme (G4-02b, AC3.3)', () => {
+  const theme = mergeThemes([
+    readTheme(
+      '@theme inline { --color-primary: var(--primary); --spacing-gutter: 24px; --radius-card: 12px; --text-body: 15px; }\n:root { --primary: #1B1A17; }',
+      'css',
+    ),
+  ]);
+  const fix = fixText(vars({ '--primary': '#1B1A17' }), { theme });
+  const cls = (
+    category: Category,
+    value: string,
+    rule: RuleId,
+    path: string,
+    tokenValue: string,
+    distance = 0,
+  ) => ({
+    ...finding(category, rule, path, tokenValue, distance),
+    property: 'class',
+    value,
+  });
+
+  it('swaps the value for the theme name with the same value, keeping variants and modifiers', () => {
+    expect(
+      fix(cls('color', 'md:hover:bg-[#1B1A17]', 'raw-token-value', 'colors.primary', '#1B1A17')),
+    ).toBe('md:hover:bg-primary');
+    expect(fix(cls('spacing', '-mt-6', 'raw-token-value', 'spacing.lg', '24px'))).toBe(
+      '-mt-gutter',
+    );
+    expect(fix(cls('radius', 'rounded-tl-[12px]', 'raw-token-value', 'rounded.md', '12px'))).toBe(
+      'rounded-tl-card',
+    );
+    expect(
+      fix(cls('fontSize', 'text-[15px]/6!', 'raw-token-value', 'typography.body.fontSize', '15px')),
+    ).toBe('text-body/6!');
+  });
+
+  it('suggests a colour class that looks the same, as for CSS', () => {
+    expect(fix(cls('color', 'bg-[#1C1A17]', 'off-token', 'colors.primary', '#1B1A17', 0.003))).toBe(
+      'bg-primary',
+    );
+  });
+
+  it('gives no fix when no theme name has the value, or for an off-token size', () => {
+    expect(fix(cls('spacing', 'p-2', 'raw-token-value', 'spacing.sm', '8px'))).toBe(null);
+    expect(fix(cls('spacing', 'p-[25px]', 'off-token', 'spacing.lg', '24px', 1))).toBe(null);
+  });
+
+  it('never suggests a CSS variable for a class', () => {
+    const noTheme = fixText(vars({ '--space-sm': '8px' }));
+    expect(noTheme(cls('spacing', 'p-2', 'raw-token-value', 'spacing.sm', '8px'))).toBe(null);
+  });
+});
+
+describe('createFixer: no class fix in dark mode (found dogfooding shadcn-vue)', () => {
+  it('gives a dark: class no fix, because theme names are resolved for light mode', () => {
+    const theme = mergeThemes([
+      readTheme(
+        '@theme inline { --color-sidebar: var(--sidebar); }\n:root { --sidebar: #171717; }',
+        'css',
+      ),
+    ]);
+    const fix = fixText([], { theme });
+    const base = finding('color', 'raw-token-value', 'colors.dark-sidebar', '#171717');
+    expect(fix({ ...base, property: 'class', value: 'bg-neutral-900' })).toBe('bg-sidebar');
+    expect(fix({ ...base, property: 'class', value: 'dark:bg-neutral-900' })).toBe(null);
+    expect(fix({ ...base, property: 'class', value: 'md:dark:hover:bg-neutral-900' })).toBe(null);
+  });
+});
+
+describe('createFixer: a fix needs a nearly identical colour (dogfooding shadcn-vue, ADR 0005)', () => {
+  it('does not swap a light tint for a grey, even when the message says it looks the same', () => {
+    const fix = fixText(vars({ '--secondary': 'oklch(0.97 0 0)' }));
+    // bg-blue-50 against shadcn's secondary: 0.014 apart, below SAME_COLOR.
+    expect(fix(finding('color', 'off-token', 'colors.secondary', 'oklch(0.97 0 0)', 0.014))).toBe(
+      null,
+    );
+    expect(fix(finding('color', 'off-token', 'colors.secondary', 'oklch(0.97 0 0)', 0.0049))).toBe(
+      'var(--secondary)',
+    );
   });
 });

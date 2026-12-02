@@ -41,4 +41,5 @@ For each hard-coded value we must decide three things (FR3):
 - One more runtime dependency (`culori`).
 - OKLab distance is slightly less precise than CIEDE2000 for some colour pairs. For "which of your 20 tokens is closest" that difference does not change the answer in practice [Likely: not tested on real palettes yet. G3-08 will include such tests].
 - The 0.02 and 0.1 thresholds are starting points, not research results. We tune them during dogfooding (G3-11).
+- **Tuned in G4-02b:** a suggested fix (G4-05) uses a stricter 0.005. On shadcn-vue, light tints such as Tailwind's `blue-50` were 0.013 to 0.018 from a neutral grey token: "looks the same" is fair in a message, but a fix would erase the hue. The 0.02 message threshold is unchanged.
 - Partly transparent colours are matched on colour first. The suggestion mentions the opacity, but we do not search for the best mix of token and opacity.

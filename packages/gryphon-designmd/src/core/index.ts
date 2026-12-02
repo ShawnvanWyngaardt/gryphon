@@ -32,6 +32,8 @@ export type { ScanCssOptions, ScanResult } from './scanner/css.js';
 export { scanVue } from './scanner/vue.js';
 export { resolveClass, tailwindOccurrences, usesTailwind } from './scanner/tailwind.js';
 export type { ResolvedClass } from './scanner/tailwind.js';
+export { EMPTY_THEME, mergeThemes, readTheme } from './scanner/tailwind-project.js';
+export type { Namespace, ProjectTheme, ThemePart } from './scanner/tailwind-project.js';
 export type { ScanVueOptions } from './scanner/vue.js';
 export { isSuppressed, parseDirective } from './scanner/ignore.js';
 export type { Directive, IgnoreInfo } from './scanner/ignore.js';

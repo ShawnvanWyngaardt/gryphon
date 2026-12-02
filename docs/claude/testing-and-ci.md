@@ -17,7 +17,7 @@ Runs on every PR and every push to `main`. All checks are required on `main`.
 
 | Job | Runs |
 | --- | --- |
-| Lint, format, types, audit (Node 24) | lint, format check, type check, `npm audit --omit=dev --audit-level=high`, build, `gryphon --version`, `gryphon check` on this repo |
+| Lint, format, types, audit (Node 24) | lint, format check, type check, `npm audit --omit=dev --audit-level=high`, build, `gryphon --version`, `gryphon check` on this repo, `npm run bench`, `npm run tailwind-theme:check` (the copied Tailwind theme matches its source) |
 | Tests and coverage | Node 22, 24 and 26 |
 | Tests on Windows (Node 24) | tests, build and self-check, because Shawn runs gryphon on Windows |
 

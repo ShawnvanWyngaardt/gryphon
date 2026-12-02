@@ -270,6 +270,42 @@ describe('scanCss: variables defined in token files (G4-05)', () => {
   });
 });
 
+describe('scanCss: Tailwind @apply (G4-02b)', () => {
+  const applied = (source: string, tailwind: boolean, syntax: 'css' | 'scss' = 'css') =>
+    scanCss(source, 'a.css', { syntax, tailwind }).occurrences.map(
+      (o) => `${o.value} ${o.resolved ?? ''} @ ${o.line}:${o.column} [${o.property}]`,
+    );
+
+  it('reads the classes in @apply, with their positions', () => {
+    expect(applied('.a {\n  @apply p-4  bg-[#123456];\n  color: red;\n}', true)).toEqual([
+      'red  @ 3:10 [color]',
+      'p-4 1rem @ 2:10 [class]',
+      'bg-[#123456] #123456 @ 2:15 [class]',
+    ]);
+  });
+
+  it('reads @apply in SCSS and in nested rules', () => {
+    expect(applied('.a { &:hover { @apply md:p-2; } }', true, 'scss')).toEqual([
+      'md:p-2 0.5rem @ 1:23 [class]',
+    ]);
+  });
+
+  it('ignores @apply when the project does not use Tailwind', () => {
+    expect(applied('.a { @apply p-4; }', false)).toEqual([]);
+  });
+
+  it('uses the project theme', async () => {
+    const { mergeThemes, readTheme } = await import('./tailwind-project.js');
+    const theme = mergeThemes([readTheme('@theme { --spacing-gutter: 24px; }', 'css')]);
+    const found = scanCss('.a { @apply p-gutter p-3; }', 'a.css', {
+      syntax: 'css',
+      tailwind: true,
+      theme,
+    });
+    expect(found.occurrences.map((o) => o.value)).toEqual(['p-3']);
+  });
+});
+
 describe('scanCss: SCSS', () => {
   it('finds values in nested rules and media queries, with correct lines', () => {
     const scss =

@@ -23,12 +23,23 @@ export interface Config {
   rules?: Partial<Record<RuleId, RuleSetting>>;
   /** How suggested fixes name CSS variables (AC3.3). Default "project". */
   fixNaming?: FixNaming;
+  /** Check Tailwind classes: true or false. Without it, detected from the project (G4-02b). */
+  tailwind?: boolean;
 }
 
 export type ConfigResult =
   { ok: true; config: Config; file: string | undefined } | { ok: false; error: string };
 
-const KNOWN = ['design', 'include', 'exclude', 'tokenSources', 'rootPx', 'rules', 'fixNaming'];
+const KNOWN = [
+  'design',
+  'include',
+  'exclude',
+  'tokenSources',
+  'rootPx',
+  'rules',
+  'fixNaming',
+  'tailwind',
+];
 const RULES: RuleId[] = ['off-token', 'raw-token-value'];
 const SETTINGS: RuleSetting[] = ['error', 'warning', 'off'];
 
@@ -69,7 +80,7 @@ export function loadConfig(cwd: string, explicitPath?: string): ConfigResult {
     if (!KNOWN.includes(key))
       return fail(`unknown option "${key}". Known options: ${KNOWN.join(', ')}.`);
   }
-  const { design, include, exclude, tokenSources, rootPx, rules, fixNaming } = data;
+  const { design, include, exclude, tokenSources, rootPx, rules, fixNaming, tailwind } = data;
   if (design !== undefined && (typeof design !== 'string' || design === '')) {
     return fail('"design" must be a file path (a string).');
   }
@@ -97,6 +108,9 @@ export function loadConfig(cwd: string, explicitPath?: string): ConfigResult {
   }
   if (fixNaming !== undefined && fixNaming !== 'project' && fixNaming !== 'google') {
     return fail('"fixNaming" must be "project" or "google".');
+  }
+  if (tailwind !== undefined && typeof tailwind !== 'boolean') {
+    return fail('"tailwind" must be true or false.');
   }
   return { ok: true, config: data as Config, file };
 }

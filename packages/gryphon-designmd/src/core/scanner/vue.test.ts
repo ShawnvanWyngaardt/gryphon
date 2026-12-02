@@ -117,12 +117,42 @@ describe('scanVue (G4-01)', () => {
     expect(found).toEqual(['p-4 1rem @ 2:20 [spacing]', 'md:text-[13px] 13px @ 3:5 [fontSize]']);
   });
 
-  it('reads class attributes only when the project uses Tailwind, and never bound :class', () => {
+  it('reads class attributes, static and bound, only when the project uses Tailwind', () => {
     const sfc = '<template><i class="p-4" :class="\'p-8\'"></i></template>';
     expect(scanVue(sfc, 'a.vue').occurrences).toEqual([]);
     expect(scanVue(sfc, 'a.vue', { tailwind: true }).occurrences.map((o) => o.value)).toEqual([
       'p-4',
+      'p-8',
     ]);
+  });
+
+  it('reads string literals in a bound :class (G4-02b)', () => {
+    const sfc = [
+      '<template>',
+      `  <i :class="['p-4', on ? 'bg-black' : \`m-[3px]\`, { 'rounded-lg': x }]"></i>`,
+      `  <b v-bind:class="\`p-\${n}\` + 'gap-2'"></b>`,
+      '</template>',
+    ].join('\n');
+    const found = scanVue(sfc, 'a.vue', { tailwind: true }).occurrences.map(
+      (o) => `${o.value} @ ${o.line}:${o.column}`,
+    );
+    expect(found).toEqual([
+      'p-4 @ 2:16',
+      'bg-black @ 2:28',
+      'm-[3px] @ 2:41',
+      'rounded-lg @ 2:54',
+      'gap-2 @ 3:32',
+    ]);
+  });
+
+  it('reads @apply in style blocks of a Tailwind project', () => {
+    const sfc = '<style>\n.a { @apply p-4; }\n</style>';
+    expect(
+      scanVue(sfc, 'a.vue', { tailwind: true }).occurrences.map(
+        (o) => `${o.value} @ ${o.line}:${o.column}`,
+      ),
+    ).toEqual(['p-4 @ 2:13']);
+    expect(scanVue(sfc, 'a.vue').occurrences).toEqual([]);
   });
 
   it('reads class attributes without quotes too', () => {

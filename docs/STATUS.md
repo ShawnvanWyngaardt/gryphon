@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-29
+Last updated: 2026-12-02
 
 ## Done
 
@@ -34,13 +34,14 @@ Last updated: 2026-11-29
 - G4-24 missing-file hints (merged, PR 36, approved by Shawn): a `design.md` with other letter case is named when `DESIGN.md` is missing; the no-tokens error says tokens go in YAML front matter, or names the token groups. Written tests first.
 - Label rename (merged, minor PR 39): the merge-on-green label is now `minor-pr`, because Dependabot also applies `minor`.
 - Benchmark token file (merged, minor PR 40) and suggested-fix cache (minor PR 41): the benchmark times fixes with real variables, about 1.1 to 1.3 s with the cache.
-- G4-02a Tailwind part 1 (in review, PR 42): static `class` attributes in Vue templates, in Tailwind projects only, resolved with Tailwind v4.3.5's default theme (copied with attribution, ADR 0004). Written tests first.
+- G4-02a Tailwind part 1 (merged, PR 42, approved by Shawn): static `class` attributes in Vue templates, in Tailwind projects only, resolved with Tailwind v4.3.5's default theme (copied with attribution, ADR 0004). Written tests first.
+- G4-02b Tailwind part 2 (in review, PR 43): the project's `@theme` (theme names are on-token, class fixes from them), `@apply`, plain `:class` literals, config `tailwind` override, and a CI check that the copied Tailwind theme matches its source. Dogfooded on shadcn-vue (5,321 files, 387 findings, three bugs found and fixed). Written tests first.
 
 ## Next
 
 - **Gate 3 approved (PR 15).** D1, D2 and D3 approved.
 - Gate 4 order (Shawn, PR 15): G4-01 Vue scanner, then D2 (G4-21), D1 (G4-20), config file (G4-04) with D3 (G4-22), then the re-run on the club shift scheduler (G4-23). Tailwind, the Action and the playground after that.
-- Next ticket: G4-02b (Tailwind part 2: `@theme`, `@apply`, bound `:class`, class fixes).
+- Next ticket: G4-08 (GitHub Action), the next in `docs/BACKLOG.md`.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
 

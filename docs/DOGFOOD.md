@@ -2,6 +2,51 @@
 
 Real runs of gryphon on real projects, newest first. Each run says what the tool got right, what it got wrong, and what it changed in the backlog.
 
+## G4-02b: shadcn-vue, a real Vue and Tailwind v4 project
+
+Date: 2 December 2026. CLI: branch `claude/g4-02b-tailwind-theme` (Tailwind part 2). Project: [unovue/shadcn-vue](https://github.com/unovue/shadcn-vue) (MIT) at `eba11c3`, folder `apps/v4`: its Nuxt docs site with all component styles, blocks and examples.
+
+### Summary
+
+- **5,321 files (5,308 Vue), 387 findings (353 errors, 34 warnings), in 0.6 to 0.75 s.** No crashes, no skipped files. A script checked that every finding points at its value in the source line: all 387 do.
+- **Theme names are never reported.** shadcn-vue maps its tokens with `@theme inline` (`--color-primary: var(--primary)`), and its markup is full of `bg-primary`, `text-muted-foreground` and `rounded-lg`. None of them is a finding. That was the main risk of this part.
+- **The run found three bugs, all fixed in this PR before it was opened, each with a test:**
+  1. **133 false positives:** `public/r/themes.css` holds bare HSL channels (`--foreground: 240 10% 3.9%`), an older shadcn format. Our colour library reads hex without `#`, so `240` was taken as the colour `#224400`. A hex colour now needs its `#`. This bug was older than Tailwind support.
+  2. **Wrong fixes in dark mode:** theme values were resolved with the last definition in the file, which was `.dark`. So `bg-neutral-50` was offered `bg-sidebar-foreground`, which is black in light mode. Now only `:root` and `html` values count, and a `dark:` class gets no fix.
+  3. **Fixes that erased a hue:** `bg-blue-50`, `bg-green-50` and others were offered a neutral grey (`bg-secondary`, `bg-surface`), 0.013 to 0.018 apart in OKLab. A fix now needs 0.005 or closer (ADR 0005 note). Messages still say "looks the same" below 0.02.
+- **35 findings now carry a theme fix,** such as `bg-white` to `bg-background`, `text-red-600` to `text-destructive` and `bg-red-50` to `bg-destructive-foreground`. Fixes match values, not meaning: `bg-neutral-500` is offered `bg-muted-foreground`.
+
+### How the run was done
+
+shadcn-vue has no DESIGN.md. As in G3-11, I derived one mechanically from the project's own tokens: `docs/dogfood/shadcn-vue.DESIGN.md`, from `apps/v4/assets/css/main.css`.
+
+- **Colours:** the `:root` values and the `.dark` values, the dark ones with the `dark-` prefix (AC1.7).
+- **Radius:** the theme scale, computed from `--radius: 0.625rem` and its multipliers.
+- **Fonts:** Geist and Geist Mono.
+
+The derivation script is not part of the product. The command, from `apps/v4`:
+
+```bash
+node /path/to/gryphon/packages/gryphon-designmd/dist/src/cli/main.js check --design /path/to/gryphon/docs/dogfood/shadcn-vue.DESIGN.md --format json
+```
+
+### Results
+
+| Kind | Count | Verdict |
+| --- | --- | --- |
+| Default palette classes (`bg-blue-600`, `text-pink-500`) | 184 | TP. Most are in demos, examples and blocks, where colourful content is intended. 55 are in the site itself, such as `bg-green-500` in `Announcement.vue`. |
+| Palette classes with opacity (`bg-black/80`, `ring-neutral-200/80`) | 96 | TP, low value. Mostly overlay scrims. A design system might add an overlay token. |
+| `rounded-xs` and `rounded` | 67 | TP. Tailwind defaults (2px and 4px) that the project's theme does not redefine, so they sit outside its radius scale. |
+| Arbitrary radii (`rounded-[4px]`, `rounded-[5px]`) | 30 | TP. Real drift from the scale. |
+| CSS (`public/typeset.css`, an OG image) | 8 | TP. |
+
+By area: demos, examples and blocks 136; registry and style components 179; the site 64.
+
+### What the tool cannot see here
+
+- **Spacing and font sizes are not checked at all,** because the DESIGN.md has no tokens for them (D2). shadcn-vue, like many Tailwind projects, uses Tailwind's default spacing and type scale as its system without naming the steps. gryphon can only check those if DESIGN.md lists them. That is worth saying plainly in the README and in the playground.
+- **Classes built at run time** (`cn(...)` with variables, template literals with `${}`) are not read. Plain string literals in `:class` are.
+
 ## G4-23: club shift scheduler with its own DESIGN.md
 
 Date: 23 November 2026. CLI: `main` after PR 27 (Vue, D1 to D3, config file and ignore comments). Scheduler commit: `e310ba2`.
