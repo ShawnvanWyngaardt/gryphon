@@ -68,17 +68,19 @@ If your CSS comes from `npx @google/design.md export --format css-tailwind`, set
 
 ## Tailwind classes
 
-In a Tailwind project, gryphon reads the static `class` attributes in your Vue templates and checks each class by the CSS value it stands for:
+In a Tailwind project, gryphon reads the classes in your Vue templates and in `@apply`, and checks each class by the CSS value it stands for:
 
 ```text
   2:20  error  off-token  p-[13px] (13px) is not a DESIGN.md spacing value. Nearest token: spacing.md (16px), 3px away.
 ```
 
-- **Which projects:** gryphon reads classes only when a checked CSS file loads Tailwind (`@import "tailwindcss"` or `@tailwind`), or `package.json` lists `tailwindcss`. In other projects a class such as `p-4` may mean something else, for example in Bootstrap.
+- **Which projects:** gryphon reads classes only when a checked CSS file loads Tailwind (`@import "tailwindcss"` or `@tailwind`), or `package.json` lists `tailwindcss`. In other projects a class such as `p-4` may mean something else, for example in Bootstrap. To decide yourself, set `"tailwind": true` or `false` in the config.
+- **Where classes are read:** static `class` attributes, the plain string literals in a bound `:class` (such as `['p-4', on ? 'bg-black' : '']`), and `@apply` in CSS, SCSS and Vue style blocks. Classes built at run time, such as `` `p-${size}` `` or a variable, are not read.
 - **What is checked:** spacing (`p-4`, `-mt-2`, `gap-x-3`), radius (`rounded-lg`), font sizes (`text-sm`), colours (`bg-indigo-500`, `text-white/50`) and arbitrary values (`p-[13px]`, `bg-[#6366f1]`, `font-['Inter']`). Variants such as `md:` and `hover:`, `!` and opacity such as `/50` are understood.
-- **Values come from Tailwind's default theme** (v4.3.5). Your own `@theme` names, `@apply` and bound `:class` follow in the next part of this work.
+- **Your `@theme` names are your tokens.** A class built from a name in your `@theme`, such as `bg-primary` or `rounded-lg`, is never reported, whatever its value. Other classes are checked with Tailwind's default theme (v4.3.5). If your `@theme` clears a namespace (`--color-*: initial`), its default classes are not judged, because they do not exist in your project.
 - **Not checked:** `rounded-none` and `rounded-full` (square and pill, not sizes), `font-sans`, `font-serif` and `font-mono` (each starts with a system font), and anything with `var()` or `calc()`.
-- Classes have no suggested fix yet. A class equal to a token, such as `p-2` for an 8px token, is counted in the per-token notice described under "Suggested fixes".
+- **Fixes use your theme names.** When a class equals a token and a `@theme` name has that value, the fix swaps the value and keeps the variants: `md:hover:bg-[#ffffff]` becomes `md:hover:bg-background`. Theme values are read from `:root` and `html`, so a class with a `dark:` variant gets no fix. Without a matching name, the class is counted in the per-token notice described under "Suggested fixes".
+- **Spacing and font sizes need tokens.** Many Tailwind projects use Tailwind's own spacing and type scale without naming the steps. If DESIGN.md lists no spacing or font size tokens, those classes are not checked (you get a notice saying so).
 
 ## Ignore comments
 
@@ -110,7 +112,8 @@ Everything works without a config file. To change the defaults, add `gryphon.con
   "tokenSources": ["src/styles/tokens.css"],
   "rootPx": 16,
   "rules": { "raw-token-value": "off", "off-token": "error" },
-  "fixNaming": "project"
+  "fixNaming": "project",
+  "tailwind": true
 }
 ```
 
@@ -123,6 +126,7 @@ Everything works without a config file. To change the defaults, add `gryphon.con
 | `rootPx` | Pixels per `rem` and `em`. Default 16. |
 | `rules` | `"error"`, `"warning"` or `"off"` for `off-token` and `raw-token-value`. |
 | `fixNaming` | How suggested fixes name variables: `"project"` (default) or `"google"`. See "Suggested fixes" below. |
+| `tailwind` | `true` or `false`: check Tailwind classes or not. Without it, gryphon detects Tailwind. See "Tailwind classes" below. |
 
 Globs support `**` (any folders), `*` (anything in one folder) and `?` (one character), with `/` between folders.
 

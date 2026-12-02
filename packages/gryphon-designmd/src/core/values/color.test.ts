@@ -118,3 +118,15 @@ describe('parseColor: color-mix() (ADR 0005)', () => {
     }
   });
 });
+
+describe('parseColor: hex needs its # (found dogfooding shadcn-vue, G4-02b)', () => {
+  it.each(['240', 'fff', 'bad', 'face', '1b1a17', 'C0FFEE'])('%s is not a colour', (value) => {
+    expect(parseColor(value)).toBeNull();
+  });
+
+  it('still reads hex with #, and named colours', () => {
+    expect(parseColor('#240')?.rgb).toEqual([34, 68, 0]);
+    expect(parseColor('#C0FFEE')).not.toBeNull();
+    expect(parseColor('red')?.rgb).toEqual([255, 0, 0]);
+  });
+});

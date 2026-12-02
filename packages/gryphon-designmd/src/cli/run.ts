@@ -13,6 +13,9 @@ import {
   ungovernedCategories,
   isSuppressed,
   usesTailwind,
+  EMPTY_THEME,
+  mergeThemes,
+  readTheme,
   type Category,
   type CssVariable,
   type Finding,
@@ -217,7 +220,19 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   }));
   // Class attributes are read only in Tailwind projects: elsewhere `p-4`
   // may be a Bootstrap or home-made class with another value (G4-02a).
-  const tailwind = dependsOnTailwind(io.cwd) || sources.some(({ source }) => usesTailwind(source));
+  // The config can say yes or no when detection gets it wrong (review of PR 42).
+  const tailwind =
+    config.tailwind ??
+    (dependsOnTailwind(io.cwd) || sources.some(({ source }) => usesTailwind(source)));
+  // The project's @theme, from its CSS and SCSS files (G4-02b). Theme
+  // names are its tokens in class form, and give class fixes.
+  const theme = tailwind
+    ? mergeThemes(
+        sources
+          .filter(({ file }) => !file.endsWith('.vue'))
+          .map(({ file, source }) => readTheme(source, file.endsWith('.scss') ? 'scss' : 'css')),
+      )
+    : EMPTY_THEME;
   for (const { file, source } of sources) {
     // With tokenSources in the config, exactly those files hold tokens (D3).
     const tokenSource =
@@ -225,8 +240,13 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
         ? {}
         : { tokenSource: matchesAny(config.tokenSources, file) };
     const result = file.endsWith('.vue')
-      ? scanVue(source, file, { ...tokenSource, tailwind })
-      : scanCss(source, file, { syntax: file.endsWith('.scss') ? 'scss' : 'css', ...tokenSource });
+      ? scanVue(source, file, { ...tokenSource, tailwind, theme })
+      : scanCss(source, file, {
+          syntax: file.endsWith('.scss') ? 'scss' : 'css',
+          ...tokenSource,
+          tailwind,
+          theme,
+        });
     if (result.error !== undefined) {
       skipped.push({ file, reason: result.error });
       continue;
@@ -237,7 +257,7 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
 
   // Pass 2: judge each value and suggest a fix (AC3.3).
   const naming = config.fixNaming ?? 'project';
-  const fixer = createFixer(variables, { ...matcherOptions, naming });
+  const fixer = createFixer(variables, { ...matcherOptions, naming, theme });
   // A token's value used raw, with no variable to use instead: one notice
   // per token, not one warning per line (Shawn, review of PR 34).
   const unfixable = new Map<string, { value: string; count: number; files: Set<string> }>();

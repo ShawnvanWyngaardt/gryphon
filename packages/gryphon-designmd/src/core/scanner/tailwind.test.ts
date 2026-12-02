@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { mergeThemes, readTheme } from './tailwind-project.js';
 import { resolveClass, tailwindOccurrences, usesTailwind } from './tailwind.js';
 
 /** `category resolved`, or null, which is easy to read in a failing test. */
@@ -174,5 +175,74 @@ describe('usesTailwind', () => {
 
   it('is false for other CSS', () => {
     expect(usesTailwind('@import "./tailwind-like.css";\n.a { color: red; }')).toBe(false);
+  });
+});
+
+describe('resolveClass with the project theme (G4-02b, AC2.5)', () => {
+  const theme = mergeThemes([
+    readTheme(
+      `@theme inline {
+  --color-primary: var(--primary);
+  --color-indigo-500: #4f46e5;
+  --radius-lg: var(--radius);
+  --spacing-gutter: 24px;
+  --text-body: 15px;
+  --font-heading: Inter;
+}
+:root { --primary: #1B1A17; --radius: 0.5rem; }`,
+      'css',
+    ),
+  ]);
+  const t = (cls: string): string | null => {
+    const found = resolveClass(cls, theme);
+    return found === null ? null : `${found.category} ${found.resolved}`;
+  };
+
+  it('never judges a class built from a theme name: that is the token in use', () => {
+    expect(t('bg-primary')).toBe(null);
+    expect(t('text-primary')).toBe(null);
+    expect(t('md:hover:bg-primary/50')).toBe(null);
+    expect(t('rounded-lg')).toBe(null);
+    expect(t('rounded-tl-lg')).toBe(null);
+    expect(t('p-gutter')).toBe(null);
+    expect(t('text-body')).toBe(null);
+    expect(t('font-heading')).toBe(null);
+  });
+
+  it('treats a theme name that shadows a default as the project token', () => {
+    expect(t('bg-indigo-500')).toBe(null);
+  });
+
+  it('still judges default classes the theme does not name, and arbitrary values', () => {
+    expect(t('bg-emerald-500')).toBe('color oklch(69.6% 0.17 162.48)');
+    expect(t('rounded-xl')).toBe('radius 0.75rem');
+    expect(t('p-[13px]')).toBe('spacing 13px');
+  });
+
+  it('does not judge default classes of a namespace the theme cleared', () => {
+    const cleared = mergeThemes([
+      readTheme('@theme { --color-*: initial; --radius-*: initial; }', 'css'),
+    ]);
+    expect(resolveClass('bg-emerald-500', cleared)).toBe(null);
+    expect(resolveClass('rounded-xl', cleared)).toBe(null);
+    expect(resolveClass('bg-[#123456]', cleared)?.resolved).toBe('#123456');
+  });
+
+  it('uses the theme spacing step', () => {
+    const px = mergeThemes([readTheme('@theme { --spacing: 4px; }', 'css')]);
+    expect(resolveClass('p-3', px)?.resolved).toBe('12px');
+    expect(resolveClass('-mt-1.5', px)?.resolved).toBe('-6px');
+    const odd = mergeThemes([readTheme('@theme { --spacing: var(--unit); }', 'css')]);
+    expect(resolveClass('p-3', odd)).toBe(null);
+  });
+
+  it('splits a class around its value, so a fix can swap the value and keep the rest', () => {
+    expect(resolveClass('md:!-mt-2', theme)).toMatchObject({ prefix: 'md:!-mt-', suffix: '' });
+    expect(resolveClass('hover:bg-[#1B1A17]/50!', theme)).toMatchObject({
+      prefix: 'hover:bg-',
+      suffix: '/50!',
+    });
+    expect(resolveClass('rounded', theme)).toMatchObject({ prefix: 'rounded-', suffix: '' });
+    expect(resolveClass('text-sm/6', theme)).toMatchObject({ prefix: 'text-', suffix: '/6' });
   });
 });

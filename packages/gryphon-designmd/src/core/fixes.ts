@@ -1,7 +1,9 @@
-import { familyKey, SAME_COLOR } from './matcher/match.js';
+import { familyKey } from './matcher/match.js';
 import { parseColor } from './values/color.js';
 import { parseDimension } from './values/dimension.js';
-import type { CssVariable, Finding, NearestToken } from './types.js';
+import { EMPTY_THEME, type Namespace, type ProjectTheme } from './scanner/tailwind-project.js';
+import { resolveClass } from './scanner/tailwind.js';
+import type { Category, CssVariable, Finding, NearestToken } from './types.js';
 
 export type { CssVariable } from './types.js';
 
@@ -22,7 +24,26 @@ export interface SuggestedFix {
   scope: string | null;
 }
 
+/**
+ * Below this OKLab distance an off-token colour gets a fix. Stricter than
+ * SAME_COLOR (0.02), which only decides the message: on shadcn-vue, light
+ * blue, green and purple tints were 0.013 to 0.018 from a neutral grey,
+ * and a fix would have erased their colour (ADR 0005, G4-02b).
+ */
+export const FIX_COLOR = 0.005;
+
+/** The Tailwind theme namespace for each category. */
+const NAMESPACE: Record<Category, Namespace> = {
+  color: 'color',
+  fontFamily: 'font',
+  fontSize: 'text',
+  spacing: 'spacing',
+  radius: 'radius',
+};
+
 export interface FixerOptions {
+  /** The project's Tailwind theme, for class fixes (G4-02b). */
+  theme?: ProjectTheme;
   naming?: FixNaming;
   /** px per rem and em. Default 16. */
   rootPx?: number;
@@ -83,6 +104,18 @@ export function createFixer(
   const rootPx = options.rootPx ?? 16;
   const naming = options.naming ?? 'project';
   const cache = new Map<string, SuggestedFix | null>();
+  const theme = options.theme ?? EMPTY_THEME;
+  const themeNames = new Map<string, string | null>();
+
+  /** The theme name in this category's namespace with the token's value, cached per token. */
+  const themeName = (finding: Finding, nearest: NearestToken): string | null => {
+    const key = `${finding.category}\u0000${nearest.path}\u0000${nearest.value}`;
+    if (!themeNames.has(key)) {
+      const names = Object.entries(theme.resolved[NAMESPACE[finding.category]]);
+      themeNames.set(key, names.find(([, value]) => sameValue(finding, value))?.[0] ?? null);
+    }
+    return themeNames.get(key) ?? null;
+  };
 
   const sameValue = (finding: Finding, value: string): boolean => {
     const token = finding.nearest?.value ?? '';
@@ -109,18 +142,27 @@ export function createFixer(
   return (finding) => {
     const nearest = finding.nearest;
     if (nearest === null) return null;
-    // A Tailwind class is fixed with another class, from the project's
-    // @theme names (G4-02b), not with a CSS variable.
-    if (finding.property === 'class') return null;
+    // A Tailwind class is fixed with another class from the project's
+    // @theme (G4-02b), never with a CSS variable. Its CSS value is
+    // worked out again from the class as written.
+    const cls = finding.property === 'class' ? resolveClass(finding.value, theme) : null;
+    if (finding.property === 'class' && cls === null) return null;
     if (finding.rule === 'off-token') {
       // Only a colour that looks the same, with the same opacity, can be
       // swapped for the token without changing the page.
       const looksSame =
         finding.category === 'color' &&
         nearest.distance > 0 &&
-        nearest.distance < SAME_COLOR &&
-        alphaOf(finding.value) === alphaOf(nearest.value);
+        nearest.distance < FIX_COLOR &&
+        alphaOf(cls?.resolved ?? finding.value) === alphaOf(nearest.value);
       if (!looksSame) return null;
+    }
+    if (cls !== null) {
+      // Theme names are resolved with page-wide (light) values, so they
+      // cannot be trusted for a class that only applies in dark mode.
+      if (/(^|:)dark:/.test(cls.prefix)) return null;
+      const name = themeName(finding, nearest);
+      return name === null ? null : { text: `${cls.prefix}${name}${cls.suffix}`, scope: null };
     }
     if (naming === 'google') {
       const name = googleVariableName(nearest.path);

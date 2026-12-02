@@ -550,6 +550,43 @@ describe('gryphon check: Tailwind classes in Vue templates (G4-02a, AC2.5)', () 
     expect(out).toContain('No problems found in 1 file.');
   });
 
+  it('uses the project @theme: theme names are on-token, and classes get theme fixes (G4-02b)', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'app.css':
+        '@import "tailwindcss";\n@theme inline { --color-primary: var(--primary); --spacing-sm: 8px; }\n:root { --primary: #1B1A17; }\n.b { @apply p-[13px]; }\n',
+      'a.vue':
+        '<template>\n  <i class="bg-primary p-2 bg-[#1B1A17]" :class="[on && \'m-[13px]\']"></i>\n</template>\n',
+    });
+    const report = JSON.parse((await cli(dir, 'check', '--format', 'json')).out);
+    expect(
+      report.findings.map(
+        (f: { file: string; value: string; fix: string | null }) => `${f.file} ${f.value} ${f.fix}`,
+      ),
+    ).toEqual([
+      'a.vue p-2 p-sm',
+      'a.vue bg-[#1B1A17] bg-primary',
+      'a.vue m-[13px] null',
+      'app.css p-[13px] null',
+    ]);
+  });
+
+  it('lets the config switch class checking on or off', async () => {
+    const on = project({
+      'DESIGN.md': DESIGN,
+      'gryphon.config.json': '{ "tailwind": true }',
+      'a.vue': vue,
+    });
+    expect((await cli(on, 'check')).out).toContain('p-[13px] (13px)');
+    const off = project({
+      'DESIGN.md': DESIGN,
+      'gryphon.config.json': '{ "tailwind": false }',
+      'app.css': '@import "tailwindcss";',
+      'a.vue': vue,
+    });
+    expect((await cli(off, 'check')).out).toContain('No problems found in 2 files.');
+  });
+
   it('reports the class as written in the JSON report, with no extra fields', async () => {
     const dir = project({ 'DESIGN.md': DESIGN, 'app.css': '@tailwind utilities;', 'a.vue': vue });
     const report = JSON.parse((await cli(dir, 'check', '--format', 'json')).out);

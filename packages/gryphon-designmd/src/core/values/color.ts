@@ -59,6 +59,10 @@ export function parseColor(input: string): NormalColor | null {
 }
 
 function parseAny(input: string): Color | null {
+  // culori reads hex without its #, so `240` or `bad` would be colours.
+  // In CSS a hex colour always has #. (Found dogfooding shadcn-vue, whose
+  // themes hold bare HSL channels such as `--foreground: 240 10% 3.9%`.)
+  if (/^[0-9a-f]+$/i.test(input)) return null;
   if (/^color-mix\(/i.test(input)) return parseColorMix(input);
   return parse(input) ?? null;
 }
