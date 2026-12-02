@@ -43,6 +43,9 @@ jobs:
       # NFR-P1 and NFR-P3: 1,000 generated files must take under 15 s
       # here (10 s is the laptop target) with the heap capped at 512 MB.
       - run: npm run bench
+      # The copied Tailwind theme matches Tailwind's own theme.css for the
+      # version it names (ADR 0004, review of PR 42).
+      - run: npm run tailwind-theme:check
 
   tests:
     name: Tests and coverage (Node ${{ matrix.node }})
