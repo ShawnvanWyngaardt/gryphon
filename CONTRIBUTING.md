@@ -76,7 +76,7 @@ These are public API. Changing them is never a `minor-pr` change and always need
 
 The JSON report carries `schemaVersion`. Tools that read our reports rely on it, so the rule is strict.
 
-- **Before the first npm release** (Gate 5), version 1 may still change in place. It did once, when `approximate` was added in G3-08.
+- **Before the first npm release** (Gate 5), version 1 may still change in place. It did twice: when `approximate` was added in G3-08, and when `notices` was added in G4-08a.
 - **From the first release on, any change to the report needs a new `schemaVersion`**, even adding an optional field. The v1 schema rejects unknown fields (`additionalProperties: false`), so a new field would break anyone who validates against v1.
 - A new version gets a new schema file (`report-v2.schema.json`). The old file stays published, so existing users keep working.
 - The pull request says what changed, why, and how a reader of v1 should move to the new version.

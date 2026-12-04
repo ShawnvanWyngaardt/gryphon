@@ -100,6 +100,29 @@ export interface ReportSummary {
   skipped: number;
 }
 
+/**
+ * Something the reader should know that is not a finding (G4-08a):
+ * - `category-not-checked`: DESIGN.md has no tokens for a category, so
+ *   it was not checked (decision D2).
+ * - `no-variable`: values equal to a token were found, but no CSS
+ *   variable or theme name has that value, so they are counted here
+ *   instead of listed one by one (G4-05, review of PR 34).
+ * `message` is the same text the CLI prints on stderr.
+ */
+export type Notice =
+  | { kind: 'category-not-checked'; category: Category; message: string }
+  | {
+      kind: 'no-variable';
+      /** The token path, such as `typography.body.fontSize`. */
+      token: string;
+      value: string;
+      /** How many values. */
+      count: number;
+      /** In how many files. */
+      files: number;
+      message: string;
+    };
+
 /** The full result of one run. Printed as JSON by `--format json`. */
 export interface Report {
   schemaVersion: 1;
@@ -108,4 +131,5 @@ export interface Report {
   summary: ReportSummary;
   findings: Finding[];
   skipped: SkippedFile[];
+  notices: Notice[];
 }

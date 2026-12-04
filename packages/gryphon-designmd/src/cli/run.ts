@@ -19,6 +19,7 @@ import {
   type Category,
   type CssVariable,
   type Finding,
+  type Notice,
   type ScanResult,
   type SkippedFile,
 } from '../core/index.js';
@@ -197,9 +198,19 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   }
 
   // Decision D2: a category without tokens is not governed by DESIGN.md.
+  // Each notice goes to stderr and into the JSON report (G4-08a).
+  const notices: Notice[] = [];
+  const notify = (notice: Notice): void => {
+    notices.push(notice);
+    io.stderr.write(`${notice.message}\n`);
+  };
   const skippedCategories = ungovernedCategories(parsed.tokens, matcherOptions);
   for (const category of skippedCategories) {
-    io.stderr.write(`${designPath} defines no ${NOTICE[category]}\n`);
+    notify({
+      kind: 'category-not-checked',
+      category,
+      message: `${designPath} defines no ${NOTICE[category]}`,
+    });
   }
   const match = createMatcher(parsed.tokens, matcherOptions);
   const files = findFiles(io.cwd, paths).filter(
@@ -294,11 +305,17 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     }
   }
   for (const [path, { value, count, files: where }] of unfixable) {
+    // The verb agrees with the values, not the files: "2 values in 1 file equal".
     const values = count === 1 ? '1 value' : `${count} values`;
-    const inFiles = where.size === 1 ? '1 file equals' : `${where.size} files equal`;
-    io.stderr.write(
-      `${values} in ${inFiles} ${path} (${value}), but no CSS variable in your token files has that value. They are not listed one by one: define a variable for it to get a fix on each line.\n`,
-    );
+    const inFiles = `${where.size} ${where.size === 1 ? 'file' : 'files'} ${count === 1 ? 'equals' : 'equal'}`;
+    notify({
+      kind: 'no-variable',
+      token: path,
+      value,
+      count,
+      files: where.size,
+      message: `${values} in ${inFiles} ${path} (${value}), but no CSS variable in your token files has that value. They are not listed one by one: define a variable for it to get a fix on each line.`,
+    });
   }
 
   const report = buildReport({
@@ -308,6 +325,7 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     findings,
     suppressed,
     skipped,
+    notices,
   });
 
   if (values.format === 'json') {
