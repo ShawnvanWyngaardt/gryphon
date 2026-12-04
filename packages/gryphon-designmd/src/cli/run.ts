@@ -26,6 +26,7 @@ import {
 import { loadConfig, type Config } from './config.js';
 import { EXTENSIONS, findFiles } from './files.js';
 import { ansiStyle, formatText, plainStyle } from './format.js';
+import { formatGithub } from './github.js';
 import { matchesAny } from './glob.js';
 
 export interface Io {
@@ -46,7 +47,9 @@ Without paths, checks the current folder. Checks ${EXTENSIONS.join(', ')} files.
 Options:
   --design <path>       DESIGN.md to read (default: ./DESIGN.md, or "design" in the config)
   --config <path>       Config file (default: ./gryphon.config.json, if it exists)
-  --format text|json    Output format (default: text)
+  --format text|json|github
+                        Output format (default: text). github writes
+                        annotations for GitHub Actions.
   --max-warnings <n>    Fail when there are more than n warnings
   -h, --help            Show this help
   -v, --version         Show the version
@@ -151,8 +154,8 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     throw new UsageError(
       command === undefined ? 'Missing command.' : `Unknown command "${command}".`,
     );
-  if (values.format !== 'text' && values.format !== 'json') {
-    throw new UsageError(`--format must be text or json, not "${values.format}".`);
+  if (values.format !== 'text' && values.format !== 'json' && values.format !== 'github') {
+    throw new UsageError(`--format must be text, json or github, not "${values.format}".`);
   }
   const maxWarningsText = values['max-warnings'];
   const maxWarnings = maxWarningsText === undefined ? Infinity : Number(maxWarningsText);
@@ -202,7 +205,8 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   const notices: Notice[] = [];
   const notify = (notice: Notice): void => {
     notices.push(notice);
-    io.stderr.write(`${notice.message}\n`);
+    // With --format github, notices are written as ::notice lines instead.
+    if (values.format !== 'github') io.stderr.write(`${notice.message}\n`);
   };
   const skippedCategories = ungovernedCategories(parsed.tokens, matcherOptions);
   for (const category of skippedCategories) {
@@ -330,6 +334,8 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
 
   if (values.format === 'json') {
     io.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else if (values.format === 'github') {
+    io.stdout.write(formatGithub(report));
   } else {
     const useColor = io.stdout.isTTY === true && (io.env['NO_COLOR'] ?? '') === '';
     io.stdout.write(

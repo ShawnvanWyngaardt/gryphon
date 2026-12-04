@@ -669,6 +669,44 @@ describe('gryphon check: file discovery (AC2.9)', () => {
   });
 });
 
+describe('gryphon check: --format github (review of PR 46)', () => {
+  it('writes one GitHub annotation per finding, notices and a summary line', async () => {
+    const dir = project({
+      'DESIGN.md': '---\ncolors:\n  primary: "#1B1A17"\nspacing:\n  sm: 8px\n---\n',
+      'tokens.css': ':root { --sm: 8px; }',
+      'src/a, b.css': '.a {\n  color: #6366f1;\n  padding: 8px;\n}\n',
+      'bad.scss': '.x {',
+    });
+    const { code, out } = await cli(dir, 'check', '--format', 'github');
+    expect(code).toBe(1);
+    expect(out.split('\n')).toEqual([
+      '::error file=src/a%2C b.css,line=2,col=10,title=gryphon off-token::#6366f1 is not a DESIGN.md colour, and no token is close. Nearest is colors.primary (#1B1A17). If this colour is intended, add it to DESIGN.md.',
+      '::warning file=src/a%2C b.css,line=3,col=12,title=gryphon raw-token-value::8px is the value of spacing.sm: use the token instead. Fix: var(--sm)',
+      expect.stringMatching(
+        /^::warning file=bad\.scss,title=gryphon skipped::Not checked: could not parse: /,
+      ),
+      '::notice title=gryphon::DESIGN.md defines no font family tokens, so font families were not checked.',
+      '::notice title=gryphon::DESIGN.md defines no font size tokens, so font sizes were not checked.',
+      '::notice title=gryphon::DESIGN.md defines no radius tokens, so radius was not checked.',
+      '1 error, 1 warning in 1 file (3 files checked)',
+      '',
+    ]);
+  });
+
+  it('never prints lines that a problem matcher for ESLint output would take', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: #6366f1; }' });
+    const { out } = await cli(dir, 'check', '--format', 'github');
+    expect(out).not.toMatch(/^\s+\d+:\d+\s+(error|warning)/m);
+  });
+
+  it('lists github in the help and in the error for an unknown format', async () => {
+    expect((await cli(project({}), '--help')).out).toContain('--format text|json|github');
+    expect((await cli(project({}), 'check', '--format', 'xml')).err).toContain(
+      '--format must be text, json or github, not "xml".',
+    );
+  });
+});
+
 describe('gryphon check: output (AC5.2, AC5.4)', () => {
   it('prints a report that matches the JSON schema with --format json', async () => {
     const dir = project({
