@@ -3,26 +3,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import pkg from '../../package.json' with { type: 'json' };
-import {
-  buildReport,
-  createFixer,
-  createMatcher,
-  parseDesignMd,
-  scanCss,
-  scanVue,
-  ungovernedCategories,
-  isSuppressed,
-  usesTailwind,
-  EMPTY_THEME,
-  mergeThemes,
-  readTheme,
-  type Category,
-  type CssVariable,
-  type Finding,
-  type Notice,
-  type ScanResult,
-  type SkippedFile,
-} from '../core/index.js';
+import { check as checkFiles, parseDesignMd } from '../core/index.js';
 import { loadConfig, type Config } from './config.js';
 import { EXTENSIONS, findFiles } from './files.js';
 import { ansiStyle, formatText, plainStyle } from './format.js';
@@ -58,14 +39,6 @@ Exit codes: 0 no errors, 1 errors (or too many warnings), 2 could not run.
 `;
 
 class UsageError extends Error {}
-
-const NOTICE: Record<Category, string> = {
-  color: 'colour tokens, so colours were not checked.',
-  fontFamily: 'font family tokens, so font families were not checked.',
-  fontSize: 'font size tokens, so font sizes were not checked.',
-  spacing: 'spacing tokens, so spacing was not checked.',
-  radius: 'radius tokens, so radius was not checked.',
-};
 
 /**
  * A file next to `path` whose name differs only in letter case, such as
@@ -171,7 +144,6 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     return EXIT.failed;
   }
   const config: Config = loaded.config;
-  const matcherOptions = config.rootPx === undefined ? {} : { rootPx: config.rootPx };
 
   const designPath = values.design ?? config.design ?? 'DESIGN.md';
   let designText: string;
@@ -205,137 +177,37 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     }
   }
 
-  // Decision D2: a category without tokens is not governed by DESIGN.md.
-  // Each notice goes to stderr and into the JSON report (G4-08a).
-  const notices: Notice[] = [];
-  const notify = (notice: Notice): void => {
-    notices.push(notice);
-    // With --format github, notices are written as ::notice lines instead.
-    if (values.format !== 'github') io.stderr.write(`${notice.message}\n`);
-  };
-  const skippedCategories = ungovernedCategories(parsed.tokens, matcherOptions);
-  for (const category of skippedCategories) {
-    notify({
-      kind: 'category-not-checked',
-      category,
-      message: `${designPath} defines no ${NOTICE[category]}`,
-    });
-  }
-  const match = createMatcher(parsed.tokens, matcherOptions);
   const files = findFiles(io.cwd, paths).filter(
     (file) =>
       (config.include === undefined || matchesAny(config.include, file)) &&
       !matchesAny(config.exclude ?? [], file),
   );
-  const findings: Finding[] = [];
-  const skipped: SkippedFile[] = [];
-  let suppressed = 0;
-  // Pass 1: scan every file, so all token file variables are known
-  // before any fix is suggested (G4-05).
-  const scanned: { file: string; result: ScanResult }[] = [];
-  const variables: CssVariable[] = [];
-  const sources = files.map((file) => ({
-    file,
-    source: readFileSync(resolve(io.cwd, file), 'utf8'),
-  }));
-  // Class attributes are read only in Tailwind projects: elsewhere `p-4`
-  // may be a Bootstrap or home-made class with another value (G4-02a).
-  // The config can say yes or no when detection gets it wrong (review of PR 42).
-  const tailwind =
-    config.tailwind ??
-    (dependsOnTailwind(io.cwd) || sources.some(({ source }) => usesTailwind(source)));
-  // The project's @theme, from its CSS and SCSS files (G4-02b). Theme
-  // names are its tokens in class form, and give class fixes.
-  const theme = tailwind
-    ? mergeThemes(
-        sources
-          .filter(({ file }) => !file.endsWith('.vue'))
-          .map(({ file, source }) => readTheme(source, file.endsWith('.scss') ? 'scss' : 'css')),
-      )
-    : EMPTY_THEME;
-  for (const { file, source } of sources) {
-    // With tokenSources in the config, exactly those files hold tokens (D3).
-    const tokenSource =
-      config.tokenSources === undefined
-        ? {}
-        : { tokenSource: matchesAny(config.tokenSources, file) };
-    const result = file.endsWith('.vue')
-      ? scanVue(source, file, { ...tokenSource, tailwind, theme })
-      : scanCss(source, file, {
-          syntax: file.endsWith('.scss') ? 'scss' : 'css',
-          ...tokenSource,
-          tailwind,
-          theme,
-        });
-    if (result.error !== undefined) {
-      skipped.push({ file, reason: result.error });
-      continue;
-    }
-    scanned.push({ file, result });
-    variables.push(...result.variables);
-  }
-
-  // Pass 2: judge each value and suggest a fix (AC3.3).
-  const naming = config.fixNaming ?? 'project';
-  const fixer = createFixer(variables, { ...matcherOptions, naming, theme });
-  // A token's value used raw, with no variable to use instead: one notice
-  // per token, not one warning per line (Shawn, review of PR 34).
-  const unfixable = new Map<string, { value: string; count: number; files: Set<string> }>();
-  for (const { file, result } of scanned) {
-    for (const occurrence of result.occurrences) {
-      const finding = match(occurrence);
-      if (finding === null) continue;
-      // Per-rule severity from the config; "off" drops the finding (AC2.7).
-      const setting = config.rules?.[finding.rule];
-      if (setting === 'off') continue;
-      // Ignore comments (G4-03): counted, never hidden silently (AC2.6).
-      if (isSuppressed(result.ignore, finding.line)) {
-        suppressed += 1;
-        continue;
-      }
-      const suggestion = fixer(finding);
-      if (naming === 'project' && suggestion === null && finding.rule === 'raw-token-value') {
-        const token = finding.nearest ?? { path: '', value: '' };
-        const entry = unfixable.get(token.path) ?? {
-          value: token.value,
-          count: 0,
-          files: new Set(),
-        };
-        entry.count += 1;
-        entry.files.add(file);
-        unfixable.set(token.path, entry);
-        continue;
-      }
-      const judged: Finding = { ...finding, fix: suggestion?.text ?? null };
-      if (suggestion?.scope != null) {
-        judged.message += ` The variable is defined only inside ${suggestion.scope}.`;
-      }
-      findings.push(setting === undefined ? judged : { ...judged, severity: setting });
-    }
-  }
-  for (const [path, { value, count, files: where }] of unfixable) {
-    // The verb agrees with the values, not the files: "2 values in 1 file equal".
-    const values = count === 1 ? '1 value' : `${count} values`;
-    const inFiles = `${where.size} ${where.size === 1 ? 'file' : 'files'} ${count === 1 ? 'equals' : 'equal'}`;
-    notify({
-      kind: 'no-variable',
-      token: path,
-      value,
-      count,
-      files: where.size,
-      message: `${values} in ${inFiles} ${path} (${value}), but no CSS variable in your token files has that value. They are not listed one by one: define a variable for it to get a fix on each line.`,
-    });
-  }
-
-  const report = buildReport({
+  // The check itself is in core, shared with the playground (G4-11a).
+  // Here: reading files, and what only the CLI knows about the project.
+  const { tokenSources } = config;
+  // The config can say yes or no to Tailwind (review of PR 42); else a
+  // package.json that lists it counts, and core looks at the files too.
+  const tailwind = config.tailwind ?? (dependsOnTailwind(io.cwd) ? true : undefined);
+  const report = checkFiles({
+    designPath,
+    tokens: parsed.tokens,
+    files: files.map((file) => ({ path: file, text: readFileSync(resolve(io.cwd, file), 'utf8') })),
     toolVersion: pkg.version,
-    designFile: designPath,
-    filesScanned: files.length,
-    findings,
-    suppressed,
-    skipped,
-    notices,
+    options: {
+      ...(config.rootPx === undefined ? {} : { rootPx: config.rootPx }),
+      ...(config.rules === undefined ? {} : { rules: config.rules }),
+      ...(config.fixNaming === undefined ? {} : { fixNaming: config.fixNaming }),
+      ...(tailwind === undefined ? {} : { tailwind }),
+      // With tokenSources in the config, exactly those files hold tokens (D3).
+      ...(tokenSources === undefined
+        ? {}
+        : { isTokenSource: (file: string) => matchesAny(tokenSources, file) }),
+    },
   });
+  // Notices go to stderr; with --format github they are ::notice lines instead.
+  if (values.format !== 'github') {
+    for (const notice of report.notices) io.stderr.write(`${notice.message}\n`);
+  }
 
   if (values.format === 'json') {
     io.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
@@ -345,7 +217,7 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     const useColor = io.stdout.isTTY === true && (io.env['NO_COLOR'] ?? '') === '';
     io.stdout.write(
       formatText(report, useColor ? ansiStyle : plainStyle, {
-        partial: skippedCategories.length > 0,
+        partial: report.notices.some((n) => n.kind === 'category-not-checked'),
       }),
     );
   }
