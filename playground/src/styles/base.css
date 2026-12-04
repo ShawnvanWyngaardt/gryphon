@@ -1,0 +1,31 @@
+/* Page defaults from DESIGN.md: paper background, ink text, body-md. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-neutral);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  line-height: 1.6;
+}
+
+/* Focus: 2px ink outline with 2px offset, always visible (DESIGN.md). */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--color-tertiary);
+}
+
+code,
+pre,
+textarea {
+  font-family: var(--font-mono);
+}
