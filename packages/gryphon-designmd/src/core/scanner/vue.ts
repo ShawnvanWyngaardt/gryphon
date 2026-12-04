@@ -1,6 +1,7 @@
 import {
   NodeTypes,
   parse,
+  parserOptions,
   type AttributeNode,
   type CommentNode,
   type ElementNode,
@@ -54,8 +55,11 @@ export function scanVue(source: string, file: string, options: ScanVueOptions = 
       comments: true,
       // We read raw source (loc.source), never decoded text. Vue's browser
       // build decodes entities with `document`, which Node lacks; the
-      // Action bundles that build to leave out Babel (ADR 0004).
-      decodeEntities: (text: string) => text,
+      // Action bundles that build to leave out Babel (ADR 0004). Only that
+      // build has the option: the Node build warns if it is passed.
+      ...(parserOptions.decodeEntities === undefined
+        ? {}
+        : { decodeEntities: (text: string) => text }),
       onError: (error) => {
         parseError ??= `could not parse: ${error.message}${error.loc ? ` (line ${error.loc.start.line})` : ''}`;
       },
