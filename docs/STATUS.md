@@ -104,3 +104,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-12-02 | #44 | `audit.yml` lists accepted advisories by id with a reason and review date; unaccepted ones and expired acceptances fail the run. `cross-spawn` accepted until 6 December (Shawn). Workflow and docs only. |
 | 2026-12-04 | #49 | README Action example pins `actions/checkout` and gryphon by commit SHA, with the version as a comment (review of PR 48). Docs only. |
 | 2026-12-04 | #53 | STATUS update for the 4 December session. Docs only. |
+| 2026-12-04 | #54 | Our DESIGN.md: the three `borderColor` component properties removed (not in the spec); borders described in the prose. No more parser warnings. |

@@ -324,12 +324,7 @@ describe('parseDesignMd: this repo’s own DESIGN.md', () => {
     expect(result.sections).toHaveLength(8);
   });
 
-  it('warns about our three borderColor properties, which the spec does not define', () => {
-    const codes = ok(ourDesignMd).warnings.filter((w) => w.code === 'unknown-component-property');
-    expect(codes.map((w) => w.path)).toEqual([
-      'components.panel.borderColor',
-      'components.panel-dark.borderColor',
-      'components.input.borderColor',
-    ]);
+  it('parses our DESIGN.md with no warnings: it uses only spec properties', () => {
+    expect(ok(ourDesignMd).warnings).toEqual([]);
   });
 });
