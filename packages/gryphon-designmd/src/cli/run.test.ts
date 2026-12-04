@@ -597,6 +597,46 @@ describe('gryphon check: Tailwind classes in Vue templates (G4-02a, AC2.5)', () 
   });
 });
 
+describe('gryphon check: notices in the JSON report (G4-08a)', () => {
+  it('lists skipped categories and values with no variable, with the same words as stderr', async () => {
+    const dir = project({
+      'DESIGN.md':
+        '---\ncolors:\n  primary: "#1B1A17"\ntypography:\n  body:\n    fontSize: 16px\n---\n',
+      'a.css': '.a { font-size: 16px; }\n.b { font-size: 16px; color: red; }',
+    });
+    const { out, err } = await cli(dir, 'check', '--format', 'json');
+    const report = JSON.parse(out);
+    expect(new Ajv2020({ strict: true }).compile(schema)(report)).toBe(true);
+    expect(report.notices).toEqual([
+      {
+        kind: 'category-not-checked',
+        category: 'fontFamily',
+        message: 'DESIGN.md defines no font family tokens, so font families were not checked.',
+      },
+      {
+        kind: 'category-not-checked',
+        category: 'spacing',
+        message: 'DESIGN.md defines no spacing tokens, so spacing was not checked.',
+      },
+      {
+        kind: 'category-not-checked',
+        category: 'radius',
+        message: 'DESIGN.md defines no radius tokens, so radius was not checked.',
+      },
+      {
+        kind: 'no-variable',
+        token: 'typography.body.fontSize',
+        value: '16px',
+        count: 2,
+        files: 1,
+        message:
+          '2 values in 1 file equal typography.body.fontSize (16px), but no CSS variable in your token files has that value. They are not listed one by one: define a variable for it to get a fix on each line.',
+      },
+    ]);
+    for (const notice of report.notices) expect(err).toContain(notice.message);
+  });
+});
+
 describe('gryphon check: file discovery (AC2.9)', () => {
   it('checks .css, .scss and .vue, and skips node_modules, dist, build and coverage', async () => {
     const dir = project({

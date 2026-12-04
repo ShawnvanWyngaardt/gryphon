@@ -125,3 +125,43 @@ describe('report JSON schema v1 (AC5.5)', () => {
     expect(validate({ ...JSON.parse(JSON.stringify(report)), extra: true })).toBe(false);
   });
 });
+
+describe('buildReport: notices (G4-08a, review of PR 19 and PR 34)', () => {
+  const notices = [
+    {
+      kind: 'category-not-checked' as const,
+      category: 'spacing' as const,
+      message: 'DESIGN.md defines no spacing tokens, so spacing was not checked.',
+    },
+    {
+      kind: 'no-variable' as const,
+      token: 'typography.body.fontSize',
+      value: '16px',
+      count: 3,
+      files: 2,
+      message:
+        '3 values in 2 files equal typography.body.fontSize (16px), but no CSS variable in your token files has that value.',
+    },
+  ];
+
+  it('carries the notices, in order, and the result matches the schema', () => {
+    const report = buildReport({ ...base, findings: [finding({})], notices });
+    expect(report.notices).toEqual(notices);
+    expect(validate(report), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it('has an empty notices list when there are none', () => {
+    const report = buildReport({ ...base, findings: [] });
+    expect(report.notices).toEqual([]);
+    expect(validate(report)).toBe(true);
+  });
+
+  it('is rejected by the schema when a notice has an unknown kind or a missing field', () => {
+    const report = buildReport({ ...base, findings: [], notices });
+    expect(validate({ ...report, notices: [{ kind: 'other', message: 'x' }] })).toBe(false);
+    expect(validate({ ...report, notices: [{ kind: 'no-variable', message: 'x' }] })).toBe(false);
+    const withoutNotices: Partial<typeof report> = { ...report };
+    delete withoutNotices.notices;
+    expect(validate(withoutNotices)).toBe(false);
+  });
+});

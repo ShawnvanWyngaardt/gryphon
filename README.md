@@ -64,6 +64,8 @@ When a value equals a token but **no variable has that value**, gryphon does not
 
 These values do not count as warnings. Add the variable to a token file and they are listed again, each with its fix.
 
+With `--format json`, these notices are in the report's `notices` list, together with the notices for categories DESIGN.md has no tokens for. Each has a `kind` (`no-variable` or `category-not-checked`), its details and the same `message` as printed. The schema is `packages/gryphon-designmd/schema/report-v1.schema.json`.
+
 If your CSS comes from `npx @google/design.md export --format css-tailwind`, set `"fixNaming": "google"`. Fixes then use that export's names, such as `var(--color-primary)` or `var(--text-body-md)`, and every value is listed.
 
 ## Tailwind classes

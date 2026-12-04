@@ -198,7 +198,7 @@ Acceptance criteria:
 - AC5.2 `--design <path>`, `--format text|json`, `--config <path>`, and file or glob arguments are supported. `--help` and `--version` work.
 - AC5.3 Exit codes: `0` no errors (warnings allowed), `1` one or more errors, `2` the tool could not run (missing or invalid DESIGN.md, bad config). `--max-warnings <n>` turns warnings into a failure past n.
 - AC5.4 Text output is readable in a terminal with and without colour. It respects `NO_COLOR`. It never uses colour as the only signal (labels "error" and "warning" are always printed).
-- AC5.5 JSON output follows a documented, versioned schema (`schemaVersion` field). The schema is published in the repo and validated in tests.
+- AC5.5 JSON output follows a documented, versioned schema (`schemaVersion` field). The schema is published in the repo and validated in tests. **G4-08a:** the report has a required `notices` list: categories not checked (D2) and token values with no variable (G4-05). Added to version 1 in place, which CONTRIBUTING allows before the first npm release.
 - AC5.6 The CLI makes no network requests. Tested by running the suite with networking blocked.
 
 ### FR6. GitHub Action (Must)

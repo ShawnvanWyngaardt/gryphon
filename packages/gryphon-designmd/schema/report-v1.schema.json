@@ -5,7 +5,7 @@
   "description": "Output of `gryphon check --format json`. A breaking change needs a new schemaVersion.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "tool", "designFile", "summary", "findings", "skipped"],
+  "required": ["schemaVersion", "tool", "designFile", "summary", "findings", "skipped", "notices"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "tool": {
@@ -42,9 +42,38 @@
           "reason": { "type": "string" }
         }
       }
-    }
+    },
+    "notices": { "type": "array", "items": { "$ref": "#/$defs/notice" } }
   },
   "$defs": {
+    "notice": {
+      "description": "Something to know that is not a finding (G4-08a). `message` is the text the CLI prints on stderr.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "category", "message"],
+          "properties": {
+            "kind": { "const": "category-not-checked" },
+            "category": { "enum": ["color", "fontFamily", "fontSize", "spacing", "radius"] },
+            "message": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "token", "value", "count", "files", "message"],
+          "properties": {
+            "kind": { "const": "no-variable" },
+            "token": { "type": "string" },
+            "value": { "type": "string" },
+            "count": { "$ref": "#/$defs/count" },
+            "files": { "$ref": "#/$defs/count" },
+            "message": { "type": "string" }
+          }
+        }
+      ]
+    },
     "count": { "type": "integer", "minimum": 0 },
     "position": { "type": "integer", "minimum": 1 },
     "finding": {

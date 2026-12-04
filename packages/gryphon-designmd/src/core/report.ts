@@ -1,4 +1,4 @@
-import type { Finding, Report, SkippedFile } from './types.js';
+import type { Finding, Notice, Report, SkippedFile } from './types.js';
 
 export const REPORT_SCHEMA_VERSION = 1;
 
@@ -9,6 +9,8 @@ export interface ReportInput {
   findings: readonly Finding[];
   suppressed: number;
   skipped: readonly SkippedFile[];
+  /** Notices in the order they were found. Default none. */
+  notices?: readonly Notice[];
 }
 
 /** Sort order for stable output across runs (AC3.5). */
@@ -35,5 +37,6 @@ export function buildReport(input: ReportInput): Report {
     },
     findings,
     skipped: [...input.skipped],
+    notices: [...(input.notices ?? [])],
   };
 }
