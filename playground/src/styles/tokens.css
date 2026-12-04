@@ -1,0 +1,68 @@
+/*
+ * The design tokens of this repo's DESIGN.md, as CSS custom properties.
+ * This is the playground's token file: everything else uses var(), and
+ * `gryphon check` on this repo makes sure of it (AC7.3).
+ */
+:root {
+  --color-primary: #1b1a17;
+  --color-secondary: #58534a;
+  --color-tertiary: #1f5c45;
+  --color-tertiary-hover: #174735;
+  --color-tertiary-tint: #e2eee7;
+  --color-neutral: #f6f3ec;
+  --color-surface: #fffdf8;
+  --color-on-surface: #1b1a17;
+  --color-on-tertiary: #f6f3ec;
+  --color-rule: #d6cfc2;
+  --color-rule-strong: #8c8578;
+  --color-error: #a8231b;
+  --color-error-tint: #f7e4e1;
+  --color-warning: #7a5200;
+  --color-warning-tint: #f6ebd3;
+
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+
+  --text-headline-lg: 40px;
+  --text-headline-md: 28px;
+  --text-headline-sm: 20px;
+  --text-body-md: 16px;
+  --text-body-sm: 14px;
+  --text-label-md: 14px;
+  --text-label-caps: 13px;
+  --text-code-md: 14px;
+  --text-code-sm: 13px;
+
+  --radius-none: 0px;
+  --radius-sm: 2px;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-measure: 720px;
+  --space-page-max: 1280px;
+}
+
+/* Dark mode: the dark-* tokens of DESIGN.md. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #eee9dd;
+    --color-secondary: #aba496;
+    --color-tertiary: #6fc2a0;
+    --color-tertiary-hover: #6fc2a0;
+    --color-neutral: #16150f;
+    --color-surface: #201f19;
+    --color-on-surface: #eee9dd;
+    --color-on-tertiary: #16150f;
+    --color-rule: #3a372f;
+    --color-rule-strong: #aba496;
+    --color-error: #f08a80;
+    --color-warning: #e2b656;
+    /* DESIGN.md has no dark tints: badges sit on the dark surface instead. */
+    --color-error-tint: #201f19;
+    --color-warning-tint: #201f19;
+    --color-tertiary-tint: #201f19;
+  }
+}

@@ -40,6 +40,8 @@ node /path/to/gryphon/packages/gryphon-designmd/dist/src/cli/main.js check
 
 It checks `.css`, `.scss` and `.vue` files: Vue `<style>` blocks (CSS and SCSS), static `style` attributes and, in Tailwind projects, static `class` attributes. See "Tailwind classes" below.
 
+To try the browser playground locally, run `npm run dev -w playground` and open the address it prints. Everything runs in your browser: nothing you paste is sent anywhere.
+
 **Do not use `npx gryphon`.** Before our package is published, `npx` cannot find a local command with that name, so it downloads an unrelated npm package called `gryphon` instead. After release, the command will be `npx gryphon-designmd`.
 
 ## Suggested fixes

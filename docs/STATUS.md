@@ -50,7 +50,10 @@ Last updated: 2026-12-04
   - Action bundle without Babel, 892 KB to 328 KB (in review, PR 50).
   - Nearest spacing and radius from `spacing.*` and `rounded.*` first (in review, PR 51).
   - CLI `--format github` (in review, PR 52). PRs 50 and 52 both rebuild `action/dist`: the one merged second needs main merged in.
-- Next ticket: G4-10 (playground shell). PRs stay under about 500 lines (Shawn, review of PR 43).
+- G4-10 playground shell (in review, PR 56): Vue 3 and Vite in `playground/`, CSP at build, self-hosted fonts with their licences, layout and light and dark theme from DESIGN.md. Passes `gryphon check`; checked in Chromium (no CSP violations, same-origin requests only).
+- G4-11a core `check()` (in review, PR 57): the whole check on in-memory files, shared by the CLI and the playground. Output unchanged.
+- G4-11b playground UI (in review, PR 58, stacked on PRs 56 and 57): text areas, file type picker, example, check in the browser with core `check()`, findings, notices, live region. Dogfooded in Chromium.
+- Next: G4-12 (offline end-to-end test and bundle size check). PRs stay under about 500 lines (Shawn, review of PR 43).
 - **6 December 2026:** update `cross-spawn` to 7.1.x (dependency PR, not minor) and remove its entry from the accepted list in `audit.yml`. After that date the Audit workflow fails until this is done.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
