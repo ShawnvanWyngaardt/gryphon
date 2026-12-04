@@ -26,7 +26,7 @@ import {
 import { loadConfig, type Config } from './config.js';
 import { EXTENSIONS, findFiles } from './files.js';
 import { ansiStyle, formatText, plainStyle } from './format.js';
-import { formatGithub } from './github.js';
+import { escapeData, escapeProperty, formatGithub } from './github.js';
 import { matchesAny } from './glob.js';
 
 export interface Io {
@@ -195,9 +195,14 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     return EXIT.failed;
   }
   for (const warning of parsed.warnings) {
-    io.stderr.write(
-      `${designPath}:${warning.position.line}:${warning.position.column}: warning: ${warning.message}\n`,
-    );
+    const { line, column } = warning.position;
+    if (values.format === 'github') {
+      io.stdout.write(
+        `::warning file=${escapeProperty(designPath)},line=${line},col=${column},title=gryphon DESIGN.md::${escapeData(warning.message)}\n`,
+      );
+    } else {
+      io.stderr.write(`${designPath}:${line}:${column}: warning: ${warning.message}\n`);
+    }
   }
 
   // Decision D2: a category without tokens is not governed by DESIGN.md.

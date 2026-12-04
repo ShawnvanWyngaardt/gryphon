@@ -693,6 +693,18 @@ describe('gryphon check: --format github (review of PR 46)', () => {
     ]);
   });
 
+  it('writes DESIGN.md warnings as annotations on DESIGN.md', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN.replace('name: Test', 'name: Test\nmotion:\n  fast: 1s'),
+      'a.css': '',
+    });
+    const { out, err } = await cli(dir, 'check', '--format', 'github');
+    expect(out).toMatch(
+      /^::warning file=DESIGN\.md,line=\d+,col=\d+,title=gryphon DESIGN\.md::"motion" is not a token group/m,
+    );
+    expect(err).toBe('');
+  });
+
   it('never prints lines that a problem matcher for ESLint output would take', async () => {
     const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: #6366f1; }' });
     const { out } = await cli(dir, 'check', '--format', 'github');
