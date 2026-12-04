@@ -1,0 +1,2 @@
+# Built by scripts/build-action.mjs (ADR 0006). GitHub collapses it in diffs.
+action/dist/** linguist-generated=true

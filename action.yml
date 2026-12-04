@@ -1,0 +1,28 @@
+name: James the Gryphon
+description: Check that UI code follows the design tokens in DESIGN.md.
+author: ShawnvanWyngaardt
+branding:
+  icon: check-square
+  color: green
+inputs:
+  design:
+    description: Path to DESIGN.md. Default `DESIGN.md`, or `design` in gryphon.config.json.
+    required: false
+  config:
+    description: Path to the config file. Default `gryphon.config.json`, if it exists.
+    required: false
+  scope:
+    description: '`changed` checks only the CSS, SCSS and Vue files the pull request adds or changes. `all` checks the whole repository.'
+    required: false
+    default: changed
+  fail-on:
+    description: '`error` fails the check when there are errors. `never` only reports.'
+    required: false
+    default: error
+  token:
+    description: Token to list the pull request's files. Needs pull-requests read.
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: node24
+  main: action/dist/index.js

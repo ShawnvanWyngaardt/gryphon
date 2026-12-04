@@ -81,6 +81,8 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+# The GitHub Action bundle is committed: GitHub runs Actions from the repo (ADR 0006).
+!/action/dist
 .output
 
 # Gatsby files
