@@ -17,6 +17,7 @@
     "test:coverage": "vitest run --coverage",
     "build": "tsc -p packages/gryphon-designmd/tsconfig.build.json",
     "gryphon": "node packages/gryphon-designmd/dist/src/cli/main.js",
+    "build:action": "node scripts/build-action.mjs",
     "bench": "node scripts/benchmark.mjs",
     "tailwind-theme:check": "node scripts/tailwind-theme.mjs --check"
   },
@@ -27,6 +28,7 @@
     "@types/node": "25.9.9",
     "@vitest/coverage-v8": "5.1.1",
     "ajv": "8.20.0",
+    "esbuild": "0.28.2",
     "eslint": "10.15.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",

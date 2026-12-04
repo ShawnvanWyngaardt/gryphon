@@ -2,3 +2,5 @@
 *.md
 package-lock.json
 coverage
+# Built by scripts/build-action.mjs; CI checks it matches a fresh build.
+action/dist

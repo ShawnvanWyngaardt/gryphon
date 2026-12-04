@@ -41,8 +41,9 @@ Last updated: 2026-12-04
 
 - **Gate 3 approved (PR 15).** D1, D2 and D3 approved.
 - Gate 4 order (Shawn, PR 15): G4-01 Vue scanner, then D2 (G4-21), D1 (G4-20), config file (G4-04) with D3 (G4-22), then the re-run on the club shift scheduler (G4-23). Tailwind, the Action and the playground after that.
-- G4-08a JSON report notices (in review): the report has a `notices` list (categories not checked, values with no variable), added to schema v1 in place before the first release. Schema decision for Shawn in the PR. Written tests first.
-- Next: G4-08b (Action part 1), then G4-09 (Action part 2). Split so each PR stays under about 500 lines. Shawn: from the Action on, keep PRs under about 500 lines and split where natural.
+- G4-08a JSON report notices (in review, PR 45): the report has a `notices` list (categories not checked, values with no variable), added to schema v1 in place before the first release. Schema decision for Shawn in the PR. Written tests first.
+- G4-08b Action part 1 (in review, PR 46, stacked on PR 45): checks the files a pull request touches, annotations, job summary, `fail-on`. Bundled with esbuild (new dev dependency, ADR 0006). Runs on this repo's own pull requests. Dogfooded on test PR 47. Written tests first.
+- Next: G4-09 (Action part 2: one updating comment, fork fallback, README). Shawn: from the Action on, keep PRs under about 500 lines and split where natural.
 - **6 December 2026:** update `cross-spawn` to 7.1.x (dependency PR, not minor) and remove its entry from the accepted list in `audit.yml`. After that date the Audit workflow fails until this is done.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.

@@ -46,6 +46,10 @@ jobs:
       # The copied Tailwind theme matches Tailwind's own theme.css for the
       # version it names (ADR 0004, review of PR 42).
       - run: npm run tailwind-theme:check
+      # The committed Action bundle is exactly what the source builds
+      # (ADR 0006), so nobody can change it without changing the source.
+      - run: npm run build:action
+      - run: git diff --exit-code -- action/dist && test -z "$(git status --porcelain -- action/dist)"
 
   tests:
     name: Tests and coverage (Node ${{ matrix.node }})
