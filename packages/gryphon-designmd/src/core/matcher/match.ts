@@ -197,8 +197,15 @@ export function createMatcher(
     const px = parseDimension(occurrence.value, rootPx);
     if (px === null || px === 0) return null;
     const target = Math.abs(px);
-    let best: Prepared<number> | null = null;
-    for (const candidate of sizes.get(category) ?? []) {
+    // The category's own tokens (spacing.*, rounded.*) come first; values
+    // inside components only as a fallback. "Nearest: a button's padding"
+    // reads oddly for a gap (review of PR 46).
+    const all = sizes.get(category) ?? [];
+    const isComponent = (c: Prepared<number>): boolean => c.token.path.startsWith('components.');
+    const own = all.filter((c) => !isComponent(c));
+    let best: Prepared<number> | null =
+      [...own, ...all.filter(isComponent)].find((c) => c.value === target) ?? null;
+    for (const candidate of best === null ? (own.length > 0 ? own : all) : []) {
       if (best === null || Math.abs(candidate.value - target) < Math.abs(best.value - target)) {
         best = candidate;
       }
