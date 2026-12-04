@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { scanVue } from './vue.js';
 
@@ -205,5 +205,17 @@ describe('scanVue (G4-01)', () => {
       'broken.vue',
     );
     expect(result.error).toMatch(/^could not parse: .*\(line 4\)$/);
+  });
+});
+
+describe('scanVue: no warnings from Vue (found building the playground)', () => {
+  it('does not make the Node build of Vue print a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      scanVue('<template><p title="a &amp; b">x</p></template>', 'a.vue');
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
