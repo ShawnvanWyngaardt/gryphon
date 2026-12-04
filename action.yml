@@ -19,8 +19,12 @@ inputs:
     description: '`error` fails the check when there are errors. `never` only reports.'
     required: false
     default: error
+  comment:
+    description: '`true` posts the results as one pull request comment, updated on each run. `false` does not comment.'
+    required: false
+    default: 'true'
   token:
-    description: Token to list the pull request's files. Needs pull-requests read.
+    description: Token to list the pull request's files (pull-requests read) and comment (pull-requests write).
     required: false
     default: ${{ github.token }}
 runs:

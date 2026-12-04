@@ -212,7 +212,7 @@ Acceptance criteria:
 - AC6.3 It posts one summary comment on the PR and updates that same comment on later pushes, instead of adding a new one each time.
 - AC6.4 It also writes inline annotations (GitHub workflow commands) and a job summary. On pull requests from forks, where the token cannot comment, it falls back to the job summary and annotations without failing.
 - AC6.5 It fails the check when there are errors, unless `fail-on: never` is set.
-- AC6.6 It needs only `contents: read` and `pull-requests: write` permissions, and the docs say so.
+- AC6.6 It needs only `contents: read` and `pull-requests: write` permissions, and the docs say so. **G4-09:** README section "GitHub Action". A `comment: false` input turns the comment off.
 - AC6.7 Code never leaves the GitHub runner. The only outbound call is the GitHub API to post the comment.
 
 ### FR7. Minimal web playground (Must)

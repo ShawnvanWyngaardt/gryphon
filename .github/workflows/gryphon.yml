@@ -7,8 +7,8 @@ on:
 
 permissions:
   contents: read
-  # To list the pull request's files. Commenting (G4-09) needs write.
-  pull-requests: read
+  # To list the pull request's files and post one comment (AC6.6).
+  pull-requests: write
 
 jobs:
   check:

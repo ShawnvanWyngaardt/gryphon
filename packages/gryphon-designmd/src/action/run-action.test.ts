@@ -35,9 +35,16 @@ function api(files: { filename: string; status: string }[]) {
   return { fetch, calls };
 }
 
-async function action(dir: string, env: Record<string, string>, fetch: Fetch = api([]).fetch) {
+const SAME_REPO = { pull_request: { number: 7, head: { repo: { full_name: 'owner/repo' } } } };
+
+async function action(
+  dir: string,
+  env: Record<string, string>,
+  fetch: Fetch = api([]).fetch,
+  event: unknown = SAME_REPO,
+) {
   let out = '';
-  writeFileSync(join(dir, 'event.json'), JSON.stringify({ pull_request: { number: 7 } }));
+  writeFileSync(join(dir, 'event.json'), JSON.stringify(event));
   writeFileSync(join(dir, 'summary.md'), '');
   const code = await runAction(
     {
@@ -48,6 +55,8 @@ async function action(dir: string, env: Record<string, string>, fetch: Fetch = a
       GITHUB_API_URL: 'https://api.github.test',
       GITHUB_WORKSPACE: dir,
       INPUT_TOKEN: 'secret',
+      // Part 1 tests are about checking, not the comment (G4-09 below).
+      INPUT_COMMENT: 'false',
       ...env,
     },
     { stdout: { write: (s: string) => void (out += s) }, fetch },
@@ -170,5 +179,121 @@ describe('runAction (G4-08b, FR6)', () => {
     const { out } = await action(project(files), { INPUT_SCOPE: 'all' });
     expect(out).toContain('::group::Job summary\n## James the Gryphon: DESIGN.md check');
     expect(out).toContain('::endgroup::');
+  });
+});
+
+/** A fake GitHub API with state: the pull request's files and its comments. */
+function github(files: { filename: string; status: string }[], options: { refuse?: number } = {}) {
+  const comments: { id: number; body: string; user: { login: string } }[] = [
+    { id: 1, body: 'Looks good to me', user: { login: 'shawn' } },
+  ];
+  const writes: string[] = [];
+  const fetch: Fetch = async (url, init) => {
+    const { pathname, searchParams } = new URL(url);
+    const method = init?.method ?? 'GET';
+    const reply = (status: number, body: unknown) => ({
+      ok: status < 300,
+      status,
+      json: async () => body,
+      text: async () => JSON.stringify(body),
+    });
+    if (pathname.endsWith('/pulls/7/files')) {
+      const page = Number(searchParams.get('page'));
+      return reply(200, page === 1 ? files : []);
+    }
+    if (pathname.endsWith('/issues/7/comments') && method === 'GET') {
+      return reply(200, Number(searchParams.get('page')) === 1 ? comments : []);
+    }
+    if (options.refuse !== undefined)
+      return reply(options.refuse, { message: 'Resource not accessible by integration' });
+    const body = (JSON.parse(String(init?.body)) as { body: string }).body;
+    if (pathname.endsWith('/issues/7/comments') && method === 'POST') {
+      writes.push(`POST ${pathname}`);
+      comments.push({ id: 99, body, user: { login: 'github-actions[bot]' } });
+      return reply(201, { id: 99 });
+    }
+    const id = /\/issues\/comments\/(\d+)$/.exec(pathname)?.[1];
+    if (id !== undefined && method === 'PATCH') {
+      writes.push(`PATCH ${pathname}`);
+      const comment = comments.find((c) => c.id === Number(id));
+      if (comment !== undefined) comment.body = body;
+      return reply(200, { id: Number(id) });
+    }
+    return reply(404, { message: 'Not Found' });
+  };
+  return { fetch, comments, writes };
+}
+
+describe('runAction: one updating pull request comment (G4-09, AC6.3)', () => {
+  const files = {
+    'DESIGN.md': DESIGN,
+    'src/touched.css': '.a {\n  color: #6366f1;\n}\n',
+  };
+  const touched = [{ filename: 'src/touched.css', status: 'modified' }];
+  const on = { INPUT_COMMENT: 'true' };
+
+  it('posts one comment with the summary, then updates that same comment on later runs', async () => {
+    const dir = project(files);
+    const api = github(touched);
+    await action(dir, on, api.fetch);
+    await action(dir, on, api.fetch);
+    expect(api.writes).toEqual([
+      'POST /repos/owner/repo/issues/7/comments',
+      'PATCH /repos/owner/repo/issues/comments/99',
+    ]);
+    const ours = api.comments.filter((c) => c.body.startsWith('<!-- gryphon-designmd -->'));
+    expect(ours).toHaveLength(1);
+    expect(ours[0]?.body).toContain('**1 error, 0 warnings** in 1 file');
+    expect(api.comments[0]?.body).toBe('Looks good to me');
+  });
+
+  it('updates the comment when a later push leaves nothing to check, but does not start one for that', async () => {
+    const dir = project(files);
+    const api = github([{ filename: 'a.ts', status: 'modified' }]);
+    await action(dir, on, api.fetch);
+    expect(api.writes).toEqual([]);
+    api.comments.push({
+      id: 5,
+      body: '<!-- gryphon-designmd -->\nold result',
+      user: { login: 'github-actions[bot]' },
+    });
+    await action(dir, on, api.fetch);
+    expect(api.writes).toEqual(['PATCH /repos/owner/repo/issues/comments/5']);
+    expect(api.comments.find((c) => c.id === 5)?.body).toContain('nothing to check');
+  });
+
+  it('does not comment on a pull request from a fork, and still reports (AC6.4)', async () => {
+    const dir = project(files);
+    const api = github(touched);
+    const fork = { pull_request: { number: 7, head: { repo: { full_name: 'someone/fork' } } } };
+    const { code, out } = await action(dir, on, api.fetch, fork);
+    expect(api.writes).toEqual([]);
+    expect(out).toContain('::notice::This pull request comes from a fork');
+    expect(out).toContain('::error file=src/touched.css');
+    expect(code).toBe(1);
+  });
+
+  it('carries on without failing when GitHub refuses the comment', async () => {
+    const dir = project(files);
+    const api = github(touched, { refuse: 403 });
+    const { code, out } = await action(dir, { ...on, 'INPUT_FAIL-ON': 'never' }, api.fetch);
+    expect(code).toBe(0);
+    expect(out).toContain(
+      '::notice::Could not comment on the pull request: GitHub answered 403. The job needs the pull-requests: write permission. The annotations and the job summary have the results.',
+    );
+  });
+
+  it('does not comment when the comment input is false, or outside a pull request', async () => {
+    const dir = project(files);
+    const api = github(touched);
+    await action(dir, {}, api.fetch);
+    await action(dir, { ...on, GITHUB_EVENT_NAME: 'push' }, api.fetch);
+    expect(api.writes).toEqual([]);
+  });
+
+  it('rejects a comment input that is not true or false', async () => {
+    const { code, out } = await action(project(files), { INPUT_COMMENT: 'yes' });
+    expect(code).toBe(1);
+    expect(out).toContain('::error::Input "comment" must be "true" or "false", not "yes".');
   });
 });
