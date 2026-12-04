@@ -4,6 +4,7 @@ import type { Finding, Report } from '../core/index.js';
 import {
   annotations,
   changedFiles,
+  commentBody,
   escapeData,
   escapeProperty,
   readInputs,
@@ -51,6 +52,7 @@ describe('readInputs (AC6.1: no required inputs)', () => {
         config: undefined,
         scope: 'changed',
         failOn: 'error',
+        comment: true,
         token: '',
       },
     });
@@ -64,6 +66,7 @@ describe('readInputs (AC6.1: no required inputs)', () => {
         INPUT_SCOPE: 'all',
         'INPUT_FAIL-ON': 'never',
         INPUT_TOKEN: 'abc',
+        INPUT_COMMENT: 'false',
       }),
     ).toEqual({
       ok: true,
@@ -72,6 +75,7 @@ describe('readInputs (AC6.1: no required inputs)', () => {
         config: 'ci/gryphon.json',
         scope: 'all',
         failOn: 'never',
+        comment: false,
         token: 'abc',
       },
     });
@@ -190,5 +194,17 @@ describe('summary (AC6.4)', () => {
     const md = summary(report(many), { scope: 'all', files: 1 });
     expect(md.match(/^\| `src\/a\.css/gm)).toHaveLength(100);
     expect(md).toContain('And 3 more. Run `gryphon check` locally to see them all.');
+  });
+});
+
+describe('commentBody (G4-09)', () => {
+  it('starts with the marker, then the summary', () => {
+    expect(commentBody('## Hello\n')).toBe('<!-- gryphon-designmd -->\n## Hello\n');
+  });
+
+  it('stays under the GitHub comment limit and says where the rest is', () => {
+    const body = commentBody('x'.repeat(70_000));
+    expect(body.length).toBeLessThan(65_536);
+    expect(body).toContain('The rest is cut off here. The job summary has it all.');
   });
 });

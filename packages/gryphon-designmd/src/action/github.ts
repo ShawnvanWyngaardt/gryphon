@@ -12,6 +12,8 @@ export interface Inputs {
   config: string | undefined;
   scope: 'changed' | 'all';
   failOn: 'error' | 'never';
+  /** Post or update one pull request comment (G4-09, AC6.3). */
+  comment: boolean;
   token: string;
 }
 
@@ -33,6 +35,10 @@ export function readInputs(env: Env): { ok: true; inputs: Inputs } | { ok: false
   if (failOn !== 'error' && failOn !== 'never') {
     return { ok: false, error: `Input "fail-on" must be "error" or "never", not "${failOn}".` };
   }
+  const comment = input(env, 'comment') ?? 'true';
+  if (comment !== 'true' && comment !== 'false') {
+    return { ok: false, error: `Input "comment" must be "true" or "false", not "${comment}".` };
+  }
   return {
     ok: true,
     inputs: {
@@ -40,9 +46,25 @@ export function readInputs(env: Env): { ok: true; inputs: Inputs } | { ok: false
       config: input(env, 'config'),
       scope,
       failOn,
+      comment: comment === 'true',
       token: input(env, 'token') ?? '',
     },
   };
+}
+
+/** Marks the Action's own comment, so later runs update it instead of adding one (AC6.3). */
+export const COMMENT_MARKER = '<!-- gryphon-designmd -->';
+
+/** GitHub refuses comments over 65,536 characters. */
+const MAX_COMMENT = 60_000;
+
+/** The pull request comment: the marker, then the same Markdown as the job summary. */
+export function commentBody(markdown: string): string {
+  const text =
+    markdown.length <= MAX_COMMENT
+      ? markdown
+      : `${markdown.slice(0, MAX_COMMENT)}\n\nThe rest is cut off here. The job summary has it all.\n`;
+  return `${COMMENT_MARKER}\n${text}`;
 }
 
 /** Escaping for the message part of a workflow command. */

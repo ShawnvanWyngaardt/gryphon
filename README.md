@@ -84,6 +84,47 @@ In a Tailwind project, gryphon reads the classes in your Vue templates and in `@
 - **Fixes use your theme names.** When a class equals a token and a `@theme` name has that value, the fix swaps the value and keeps the variants: `md:hover:bg-[#ffffff]` becomes `md:hover:bg-background`. Theme values are read from `:root` and `html`, so a class with a `dark:` variant gets no fix. Without a matching name, the class is counted in the per-token notice described under "Suggested fixes".
 - **Spacing and font sizes need tokens.** Many Tailwind projects use Tailwind's own spacing and type scale without naming the steps. If DESIGN.md lists no spacing or font size tokens, those classes are not checked (you get a notice saying so).
 
+## GitHub Action
+
+Add this workflow to check every pull request:
+
+```yaml
+name: gryphon
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ShawnvanWyngaardt/gryphon@v1
+```
+
+Pin both actions to a commit SHA rather than a tag, so a moved tag cannot change what runs. Until the first release there is no `v1` tag: use a commit SHA.
+
+What it does on a pull request:
+
+- **Checks only the CSS, SCSS and Vue files the pull request adds or changes.** Findings anywhere in those files are shown, including older ones, and the results say so.
+- **Annotations** on the lines, a **job summary** with every finding, and **one comment** on the pull request, which later pushes update instead of adding new ones.
+- **Fails the check when there are errors.** Warnings do not fail it.
+- **On a pull request from a fork**, the token cannot comment. The Action says so in the log and still gives annotations and the job summary. It does not fail for that.
+- Your code never leaves the runner. The only network calls go to the GitHub API: listing the pull request's files and posting the comment.
+
+**Permissions:** `contents: read` to check out the code, and `pull-requests: write` to list the files and comment. With `pull-requests: read` it still works, without the comment.
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `design` | `DESIGN.md` | Path to DESIGN.md. |
+| `config` | `gryphon.config.json` | Path to the config file. |
+| `scope` | `changed` | `changed`: the files the pull request touches. `all`: the whole repository. |
+| `fail-on` | `error` | `error`: fail when there are errors. `never`: only report. |
+| `comment` | `true` | `false`: no pull request comment. |
+| `token` | `github.token` | The token for the GitHub API. |
+
 ## Ignore comments
 
 To accept a value on purpose, put an ignore comment above it. A reason after a colon is optional but helps reviewers:
