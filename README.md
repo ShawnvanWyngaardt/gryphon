@@ -98,13 +98,13 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ShawnvanWyngaardt/gryphon@v1
+      - uses: ShawnvanWyngaardt/gryphon@6b18747838d8872186407d432205f6e1f719c60c # main, until v1 is released
 ```
 
-Pin both actions to a commit SHA rather than a tag, so a moved tag cannot change what runs. Until the first release there is no `v1` tag: use a commit SHA.
+Both actions are pinned to a commit SHA, with the version as a comment. A tag can be moved to other code later; a SHA cannot, so copy it as it is. Until the first release there is no `v1` tag, so the example pins a commit on `main`. Dependabot can keep pinned SHAs up to date.
 
 What it does on a pull request:
 

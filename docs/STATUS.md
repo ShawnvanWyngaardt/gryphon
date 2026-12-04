@@ -96,3 +96,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-11-29 | #40 | Benchmark gets a token file generated from DESIGN.md, so suggested fixes are timed (review of PR 35); fails if no finding has a fix. 2.2 to 3.0 s. |
 | 2026-11-29 | #41 | Suggested-fix lookup cached per token: benchmark 2.2 to 3.0 s down to 1.1 to 1.3 s; test helper fixed so tests reuse one fixer. |
 | 2026-12-02 | #44 | `audit.yml` lists accepted advisories by id with a reason and review date; unaccepted ones and expired acceptances fail the run. `cross-spawn` accepted until 6 December (Shawn). Workflow and docs only. |
+| 2026-12-04 | #49 | README Action example pins `actions/checkout` and gryphon by commit SHA, with the version as a comment (review of PR 48). Docs only. |
