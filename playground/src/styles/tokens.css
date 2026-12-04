@@ -60,5 +60,9 @@
     --color-rule-strong: #aba496;
     --color-error: #f08a80;
     --color-warning: #e2b656;
+    /* DESIGN.md has no dark tints: badges sit on the dark surface instead. */
+    --color-error-tint: #201f19;
+    --color-warning-tint: #201f19;
+    --color-tertiary-tint: #201f19;
   }
 }
