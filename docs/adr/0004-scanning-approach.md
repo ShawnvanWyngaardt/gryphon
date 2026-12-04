@@ -33,7 +33,7 @@ Structure:
 
 ## Update (G4-01, 17 November 2026)
 
-The risk below about `@vue/compiler-dom` is closed. Measured in G4-01: Vue's browser build, `compiler-dom.esm-browser.prod.js` 3.5.45, is **29 KB gzipped**, self-contained, and contains no Babel. Babel only comes in through the `esm-bundler` build, which the playground avoids with a Vite alias (G4-10). No fallback parser is needed. Added at Shawn's request in the review of PR 18; the decision itself is unchanged.
+The risk below about `@vue/compiler-dom` is closed. Measured in G4-01: Vue's browser build, `compiler-dom.esm-browser.prod.js` 3.5.45, is **29 KB gzipped**, self-contained, and contains no Babel. Babel only comes in through the `esm-bundler` build, which the playground avoids with a Vite alias (G4-10). **The Action does the same (after G4-09, review of PR 46):** its esbuild bundle aliases the browser build, which took the bundle from 892 KB to 328 KB. That build decodes HTML entities with `document`, which Node lacks, so `scanVue` passes an identity `decodeEntities`: gryphon reads raw source only. A test runs the scanner on that build in Node. No fallback parser is needed. Added at Shawn's request in the review of PR 18; the decision itself is unchanged.
 
 ## What we give up
 
