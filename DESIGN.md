@@ -108,11 +108,9 @@ components:
     textColor: "{colors.on-surface}"
     rounded: "{rounded.none}"
     padding: "{spacing.md}"
-    borderColor: "{colors.rule}"
   panel-dark:
     backgroundColor: "{colors.dark-surface}"
     textColor: "{colors.dark-on-surface}"
-    borderColor: "{colors.dark-rule}"
   caption:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.secondary}"
@@ -146,7 +144,6 @@ components:
     typography: "{typography.code-md}"
     rounded: "{rounded.none}"
     padding: "{spacing.sm}"
-    borderColor: "{colors.rule-strong}"
   finding-error:
     backgroundColor: "{colors.error-tint}"
     textColor: "{colors.error}"
@@ -248,6 +245,9 @@ Architectural and mostly square, like a printed form.
 
 ## Components
 
+The DESIGN.md spec has no border property for components, so borders are described here, in prose, not in the tokens above.
+
+- **Panels:** Surface background, square corners, 16px padding, 1px Rule border (Dark Rule in dark mode).
 - **Buttons:** Primary is vert with paper text, one per view (usually "Check"). Secondary is surface with ink text and a 1px Rule Strong border. Height 40px, which with surrounding spacing gives at least a 44px target. Focus: 2px ink outline with 2px offset, always visible.
 - **Inputs and editors:** Surface background, 1px Rule Strong border, square corners, code-md type. Line numbers in secondary colour. Focus thickens the border to 2px ink.
 - **Finding row:** severity badge (label-caps on tint), then file and line in code-sm, then the message in body-sm, then the suggested fix in code-sm on a surface block. Errors and warnings use the same shape, only the badge changes.
