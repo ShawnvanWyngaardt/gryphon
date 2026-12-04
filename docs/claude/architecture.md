@@ -24,7 +24,7 @@ The Action is `action.yml` and `src/action/` (G4-08, G4-09). The playground is `
 
 ## Pipeline
 
-`src/cli/run.ts` wires it together:
+`src/cli/run.ts` reads the config, DESIGN.md and the files, then calls `check()` (`core/check.ts`, G4-11a), which runs steps 3 to 6 on files held in memory. The playground calls the same `check()`, so both give the same findings (AC7.1). The steps:
 
 1. `loadConfig` (`cli/config.ts`): read and validate `gryphon.config.json` or `--config`. Plain JSON, never executed.
 2. `parseDesignMd` (`core/parser/parse.ts`): YAML front matter to a `TokenSet`, with line and column for each token. Resolves `{colors.primary}` references via `core/parser/references.ts`. Returns success or failure with errors, never throws.
@@ -40,6 +40,7 @@ The Action is `action.yml` and `src/action/` (G4-08, G4-09). The playground is `
 | File | Role |
 | --- | --- |
 | `core/index.ts` | Public engine API. Everything the CLI uses comes from here. |
+| `core/check.ts` | The whole check on in-memory files: scan, judge, fix, notices, report. Used by the CLI, the Action (through the CLI) and the playground. |
 | `core/types.ts` | Shared types: `Category`, `Token`, `TokenSet`, `Occurrence`, `Finding`, `Report`. |
 | `core/values/color.ts` | Any DESIGN.md colour (including `oklch()`, `color-mix()`) to 8-bit sRGB and OKLab, via culori. |
 | `core/values/dimension.ts` | `px`, `rem`, `em` to px. `em` is treated like `rem` and findings are marked `approximate`. |

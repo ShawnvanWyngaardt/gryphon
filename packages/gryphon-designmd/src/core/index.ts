@@ -6,6 +6,8 @@
  */
 export const SPEC_VERSION = 'alpha';
 
+export { check } from './check.js';
+export type { CheckInput, CheckOptions, RuleSetting } from './check.js';
 export { buildReport, REPORT_SCHEMA_VERSION } from './report.js';
 export type { ReportInput } from './report.js';
 export { parseDesignMd } from './parser/parse.js';
