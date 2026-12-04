@@ -22,6 +22,12 @@ const result = await build({
   minify: true,
   legalComments: 'none',
   metafile: true,
+  // Vue's browser build of the template parser has no Babel; the Node
+  // build pulls in @babel/parser (about 0.5 MB) only for expressions we
+  // never compile (ADR 0004). The playground uses the same build.
+  alias: {
+    '@vue/compiler-dom': './node_modules/@vue/compiler-dom/dist/compiler-dom.esm-browser.prod.js',
+  },
   // Bundled CommonJS packages call require() for Node modules.
   banner: {
     js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);",

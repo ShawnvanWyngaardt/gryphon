@@ -41,10 +41,16 @@ Last updated: 2026-12-04
 
 - **Gate 3 approved (PR 15).** D1, D2 and D3 approved.
 - Gate 4 order (Shawn, PR 15): G4-01 Vue scanner, then D2 (G4-21), D1 (G4-20), config file (G4-04) with D3 (G4-22), then the re-run on the club shift scheduler (G4-23). Tailwind, the Action and the playground after that.
-- G4-08a JSON report notices (in review, PR 45): the report has a `notices` list (categories not checked, values with no variable), added to schema v1 in place before the first release. Schema decision for Shawn in the PR. Written tests first.
-- G4-08b Action part 1 (in review, PR 46, stacked on PR 45): checks the files a pull request touches, annotations, job summary, `fail-on`. Bundled with esbuild (new dev dependency, ADR 0006). Runs on this repo's own pull requests. Dogfooded on test PR 47. Written tests first.
-- G4-09 Action part 2 (in review, PR 48, stacked on PR 46): one pull request comment, updated on each run; fork fallback; `comment` input; README section. Dogfooded on test PR 47. Written tests first.
-- Next: Shawn's review of PRs 45, 46 and the G4-09 PR, in that order. Then G4-10 (playground shell). Shawn: from the Action on, keep PRs under about 500 lines and split where natural.
+- G4-08a JSON report notices (merged, PR 45; Shawn chose option A, v1 in place): the report has a `notices` list (categories not checked, values with no variable), added to schema v1 in place before the first release. Schema decision for Shawn in the PR. Written tests first.
+- G4-08b Action part 1 (merged, PR 46): checks the files a pull request touches, annotations, job summary, `fail-on`. Bundled with esbuild (new dev dependency, ADR 0006). Runs on this repo's own pull requests. Dogfooded on test PR 47. Written tests first.
+- G4-09 Action part 2 (merged, PR 48; `comment` input kept): one pull request comment, updated on each run; fork fallback; `comment` input; README section. Dogfooded on test PR 47. Written tests first.
+- **The GitHub Action is complete** (G4-08a, G4-08b, G4-09).
+- Follow-ups from the reviews of PRs 46 and 48:
+  - README Action example pinned by SHA (merged, minor PR 49).
+  - Action bundle without Babel, 892 KB to 328 KB (in review, PR 50).
+  - Nearest spacing and radius from `spacing.*` and `rounded.*` first (in review, PR 51).
+  - CLI `--format github` (in review, PR 52). PRs 50 and 52 both rebuild `action/dist`: the one merged second needs main merged in.
+- Next ticket: G4-10 (playground shell). PRs stay under about 500 lines (Shawn, review of PR 43).
 - **6 December 2026:** update `cross-spawn` to 7.1.x (dependency PR, not minor) and remove its entry from the accepted list in `audit.yml`. After that date the Audit workflow fails until this is done.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
@@ -97,3 +103,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-11-29 | #41 | Suggested-fix lookup cached per token: benchmark 2.2 to 3.0 s down to 1.1 to 1.3 s; test helper fixed so tests reuse one fixer. |
 | 2026-12-02 | #44 | `audit.yml` lists accepted advisories by id with a reason and review date; unaccepted ones and expired acceptances fail the run. `cross-spawn` accepted until 6 December (Shawn). Workflow and docs only. |
 | 2026-12-04 | #49 | README Action example pins `actions/checkout` and gryphon by commit SHA, with the version as a comment (review of PR 48). Docs only. |
+| 2026-12-04 | #53 | STATUS update for the 4 December session. Docs only. |
