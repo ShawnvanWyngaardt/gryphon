@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import vue from '@vitejs/plugin-vue';
@@ -29,10 +30,28 @@ const csp = (): Plugin => ({
     ),
 });
 
+/** The fonts' SIL Open Font License travels with the font files (OFL 1.1, condition 2). */
+const fontLicenses = (): Plugin => ({
+  name: 'gryphon-font-licenses',
+  apply: 'build',
+  generateBundle() {
+    for (const font of ['atkinson-hyperlegible-next', 'atkinson-hyperlegible-mono']) {
+      const file = fileURLToPath(
+        new URL(`../node_modules/@fontsource/${font}/LICENSE`, import.meta.url),
+      );
+      this.emitFile({
+        type: 'asset',
+        fileName: `licenses/${font}.txt`,
+        source: readFileSync(file, 'utf8'),
+      });
+    }
+  },
+});
+
 export default defineConfig({
   // Relative paths, so the site works under any GitHub Pages path (ADR 0006).
   base: './',
-  plugins: [vue(), csp()],
+  plugins: [vue(), csp(), fontLicenses()],
   resolve: {
     alias: {
       // Vue's browser build of the template parser has no Babel (ADR 0004).

@@ -16,7 +16,7 @@ docs/dogfood/                 DESIGN.md files used for dogfood runs
 DESIGN.md                     this project's own tokens (playground and docs site)
 ```
 
-The Action and the playground do not exist yet (Gate 4). ADR 0002 says where they go.
+The Action is `action.yml` and `src/action/` (G4-08, G4-09). The playground is `playground/`, a private Vue 3 and Vite app in the workspace (G4-10). It imports the engine from `src/core` and Vue's Babel-free parser build (ADR 0004). Its CSP is added at build time (ADR 0006). `playground/src/styles/tokens.css` holds this repo's DESIGN.md tokens, and CI's `gryphon check` keeps the rest of the playground on them.
 
 ## The one rule that shapes everything
 
