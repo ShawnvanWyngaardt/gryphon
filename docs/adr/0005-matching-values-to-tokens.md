@@ -29,7 +29,7 @@ For each hard-coded value we must decide three things (FR3):
 - **Exact match, colours:** both values convert to the same 8-bit sRGB colour and alpha. So `#fff`, `white` and `rgb(255 255 255)` all equal a `#FFFFFF` token.
 - **Exact match, sizes:** the same number of px after converting `rem` and `em` with the root size (default 16px, configurable).
 - **Nearest colour:** the smallest OKLab distance among colour tokens. Below 0.02 we call it "looks the same"; above 0.1 we say "no close token, consider adding one to DESIGN.md".
-- **Nearest size:** the smallest px difference, only among tokens of the same kind: spacing against `spacing`, radius against `rounded`, font size against all `typography.*.fontSize` values.
+- **Nearest size:** the smallest px difference, only among tokens of the same kind: spacing against `spacing`, radius against `rounded`, font size against all `typography.*.fontSize` values. **Refined after G4-09 (review of PR 46):** component values of the same kind (a button's `padding`, a card's `rounded`) count for exact matches, but the nearest token is chosen from `spacing.*` or `rounded.*` first, and from components only when the group is empty. When both have the same value, the group token is named.
 - **Font families:** no distance. We compare names case-insensitively without quotes, allow generic fallbacks (`sans-serif`), and suggest the families DESIGN.md defines.
 - **Ties** go to the token defined first in DESIGN.md, so results never change between runs.
 - **Multi-part values** (`padding: 8px 13px`) are checked part by part, each with its own column.

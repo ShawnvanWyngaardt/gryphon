@@ -113,11 +113,45 @@ describe('sizes', () => {
       rule: 'raw-token-value',
       nearest: { path: 'components.button.padding', distance: 0 },
     });
+  });
+
+  it('suggests the nearest spacing.* token, not a closer component padding (review of PR 46)', () => {
     expect(match(occ('spacing', '13px'))).toMatchObject({
       rule: 'off-token',
-      nearest: { path: 'components.button.padding', value: '12px', distance: 1 },
-      message:
-        '13px is not a DESIGN.md spacing value. Nearest token: components.button.padding (12px), 1px away.',
+      nearest: { path: 'spacing.md', value: '16px', distance: 3 },
+      message: '13px is not a DESIGN.md spacing value. Nearest token: spacing.md (16px), 3px away.',
+    });
+  });
+
+  it('names the spacing.* token when a component padding has the same value', () => {
+    const both = createMatcher(
+      tokenSet('spacing:\n  sm: 8px\ncomponents:\n  chip:\n    padding: 8px\n'),
+    );
+    expect(both(occ('spacing', '8px'))?.nearest?.path).toBe('spacing.sm');
+    const componentFirst = createMatcher(
+      tokenSet('components:\n  chip:\n    padding: 8px\nspacing:\n  sm: 8px\n'),
+    );
+    expect(componentFirst(occ('spacing', '8px'))?.nearest?.path).toBe('spacing.sm');
+  });
+
+  it('falls back to component paddings when DESIGN.md has no spacing.* tokens', () => {
+    const only = createMatcher(tokenSet('components:\n  chip:\n    padding: 12px\n'));
+    expect(only(occ('spacing', '13px'))).toMatchObject({
+      nearest: { path: 'components.chip.padding', distance: 1 },
+    });
+  });
+
+  it('does the same for radius: rounded.* first, component radii as fallback', () => {
+    const radius = createMatcher(
+      tokenSet('rounded:\n  md: 8px\ncomponents:\n  card:\n    rounded: 5px\n'),
+    );
+    expect(radius(occ('radius', '4px'))?.nearest).toMatchObject({
+      path: 'rounded.md',
+      distance: 4,
+    });
+    expect(radius(occ('radius', '5px'))?.nearest).toMatchObject({
+      path: 'components.card.rounded',
+      distance: 0,
     });
   });
 
@@ -270,7 +304,7 @@ describe('Tailwind classes (G4-02a)', () => {
     expect(match(cls('spacing', 'p-[13px]', '13px'))).toMatchObject({
       rule: 'off-token',
       message:
-        'p-[13px] (13px) is not a DESIGN.md spacing value. Nearest token: components.button.padding (12px), 1px away.',
+        'p-[13px] (13px) is not a DESIGN.md spacing value. Nearest token: spacing.md (16px), 3px away.',
     });
     expect(match(cls('color', 'bg-indigo-500', 'oklch(58.5% 0.233 277.117)'))?.message).toMatch(
       /^bg-indigo-500 \(oklch\(58\.5% 0\.233 277\.117\)\) is not a DESIGN\.md colour/,
