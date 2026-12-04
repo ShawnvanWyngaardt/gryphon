@@ -52,6 +52,10 @@ export function scanVue(source: string, file: string, options: ScanVueOptions = 
       parseMode: 'sfc',
       // Keep HTML comments, for gryphon-ignore comments (G4-03).
       comments: true,
+      // We read raw source (loc.source), never decoded text. Vue's browser
+      // build decodes entities with `document`, which Node lacks; the
+      // Action bundles that build to leave out Babel (ADR 0004).
+      decodeEntities: (text: string) => text,
       onError: (error) => {
         parseError ??= `could not parse: ${error.message}${error.loc ? ` (line ${error.loc.start.line})` : ''}`;
       },
