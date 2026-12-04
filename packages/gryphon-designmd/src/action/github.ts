@@ -1,4 +1,4 @@
-import type { Finding, Report } from '../core/index.js';
+import type { Report } from '../core/index.js';
 import { EXTENSIONS } from '../cli/files.js';
 
 /**
@@ -67,29 +67,8 @@ export function commentBody(markdown: string): string {
   return `${COMMENT_MARKER}\n${text}`;
 }
 
-/** Escaping for the message part of a workflow command. */
-export const escapeData = (text: string): string =>
-  text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
-
-/** Escaping for a property, such as `file=`, of a workflow command. */
-export const escapeProperty = (text: string): string =>
-  escapeData(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
-
-const withFix = (finding: Finding): string =>
-  finding.fix === null ? finding.message : `${finding.message} Fix: ${finding.fix}`;
-
-/** One annotation per finding, shown on the line in the pull request (AC6.4). */
-export function annotations(report: Report): string[] {
-  return report.findings.map((f) => {
-    const props = [
-      `file=${escapeProperty(f.file)}`,
-      `line=${f.line}`,
-      `col=${f.column}`,
-      `title=${escapeProperty(`gryphon ${f.rule}`)}`,
-    ].join(',');
-    return `::${f.severity} ${props}::${escapeData(withFix(f))}`;
-  });
-}
+// Shared with `gryphon check --format github`.
+export { annotations, escapeData, escapeProperty } from '../cli/github.js';
 
 /** The files a pull request adds or changes that gryphon can check (AC6.2). */
 export function changedFiles(files: readonly { filename: string; status: string }[]): string[] {

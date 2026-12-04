@@ -24,6 +24,8 @@ npm run gryphon -- check
 
 The `--` passes the rest to the CLI. `npm run gryphon -- --help` lists the options.
 
+To run the CLI in a GitHub Actions job of your own, use `--format github`. Findings then show as annotations on the files and lines, and notices as notices. The plain text format can be misread by other tools in the job: `actions/setup-node` registers a matcher for ESLint's output that turns our text lines into errors without a file. The GitHub Action (below) does this for you.
+
 `npm run gryphon` checks from the repo root, so paths are relative to it. To check another project, pass its folder and its DESIGN.md:
 
 ```bash

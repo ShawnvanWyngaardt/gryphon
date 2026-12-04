@@ -195,7 +195,7 @@ Moved to "Later" in the Gate 1 review. impeccable already detects AI UI tropes w
 Acceptance criteria:
 
 - AC5.1 `npx <package-name> check` runs with no install and no config on a standard project and finds `DESIGN.md` at the repo root.
-- AC5.2 `--design <path>`, `--format text|json`, `--config <path>`, and file or glob arguments are supported. `--help` and `--version` work.
+- AC5.2 `--design <path>`, `--format text|json|github`, `--config <path>`, and file or glob arguments are supported. `--help` and `--version` work. `github` (review of PR 46) writes GitHub workflow commands: annotations for findings and skipped files, notices, and a summary line.
 - AC5.3 Exit codes: `0` no errors (warnings allowed), `1` one or more errors, `2` the tool could not run (missing or invalid DESIGN.md, bad config). `--max-warnings <n>` turns warnings into a failure past n.
 - AC5.4 Text output is readable in a terminal with and without colour. It respects `NO_COLOR`. It never uses colour as the only signal (labels "error" and "warning" are always printed).
 - AC5.5 JSON output follows a documented, versioned schema (`schemaVersion` field). The schema is published in the repo and validated in tests. **G4-08a:** the report has a required `notices` list: categories not checked (D2) and token values with no variable (G4-05). Added to version 1 in place, which CONTRIBUTING allows before the first npm release.
