@@ -40,6 +40,6 @@
     "@google/design.md": {
       "zod": "4.6.7"
     },
-    "postcss": "8.5.33"
+    "postcss": "8.5.34"
   }
 }
