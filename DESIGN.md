@@ -26,6 +26,9 @@ colors:
   dark-tertiary: "#6FC2A0"
   dark-error: "#F08A80"
   dark-warning: "#E2B656"
+  dark-tertiary-tint: "#28382C"
+  dark-error-tint: "#422C26"
+  dark-warning-tint: "#3F351D"
 typography:
   headline-lg:
     fontFamily: Atkinson Hyperlegible Next
@@ -151,7 +154,7 @@ components:
     rounded: "{rounded.none}"
     padding: "{spacing.xs}"
   finding-error-dark:
-    backgroundColor: "{colors.dark-surface}"
+    backgroundColor: "{colors.dark-error-tint}"
     textColor: "{colors.dark-error}"
   finding-warning:
     backgroundColor: "{colors.warning-tint}"
@@ -160,7 +163,7 @@ components:
     rounded: "{rounded.none}"
     padding: "{spacing.xs}"
   finding-warning-dark:
-    backgroundColor: "{colors.dark-surface}"
+    backgroundColor: "{colors.dark-warning-tint}"
     textColor: "{colors.dark-warning}"
   finding-pass:
     backgroundColor: "{colors.tertiary-tint}"
@@ -168,6 +171,9 @@ components:
     typography: "{typography.label-caps}"
     rounded: "{rounded.none}"
     padding: "{spacing.xs}"
+  finding-pass-dark:
+    backgroundColor: "{colors.dark-tertiary-tint}"
+    textColor: "{colors.dark-tertiary}"
   code-block:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -203,6 +209,8 @@ Personality: precise, plain, a little bookish. Never cute, never loud.
 - **Warning, Or (#7A5200):** A dark ochre, so it passes AA as text. Only for warnings. Its tint (#F6EBD3) backs warning badges.
 
 Dark mode uses the `dark-*` tokens. Paper becomes a warm charcoal (#16150F), ink becomes bone (#EEE9DD), and the heraldic colours are lifted so they keep at least 4.5:1 on dark surfaces.
+
+The dark tints (Dark Error Tint #422C26, Dark Warning Tint #3F351D, Dark Tertiary Tint #28382C) are each colour mixed 20% into the dark page. Their colour reads on them at 5.3:1 or more, and they stand out from the page as the light tints do.
 
 Colour never carries meaning alone. Every finding also has a text label (ERROR, WARNING, PASS) and an icon shape.
 
