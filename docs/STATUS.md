@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-04
+Last updated: 2026-12-08
 
 ## Done
 
@@ -47,14 +47,20 @@ Last updated: 2026-12-04
 - **The GitHub Action is complete** (G4-08a, G4-08b, G4-09).
 - Follow-ups from the reviews of PRs 46 and 48:
   - README Action example pinned by SHA (merged, minor PR 49).
-  - Action bundle without Babel, 892 KB to 328 KB (in review, PR 50).
-  - Nearest spacing and radius from `spacing.*` and `rounded.*` first (in review, PR 51).
-  - CLI `--format github` (in review, PR 52). PRs 50 and 52 both rebuild `action/dist`: the one merged second needs main merged in.
-- G4-10 playground shell (in review, PR 56): Vue 3 and Vite in `playground/`, CSP at build, self-hosted fonts with their licences, layout and light and dark theme from DESIGN.md. Passes `gryphon check`; checked in Chromium (no CSP violations, same-origin requests only).
-- G4-11a core `check()` (in review, PR 57): the whole check on in-memory files, shared by the CLI and the playground. Output unchanged.
-- G4-11b playground UI (in review, PR 58, stacked on PRs 56 and 57): text areas, file type picker, example, check in the browser with core `check()`, findings, notices, live region. Dogfooded in Chromium.
-- Next: G4-12 (offline end-to-end test and bundle size check). PRs stay under about 500 lines (Shawn, review of PR 43).
-- `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (in review, dependency PR). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
+  - Action bundle without Babel, 892 KB to 328 KB (merged, PR 50).
+  - Nearest spacing and radius from `spacing.*` and `rounded.*` first (merged, PR 51).
+  - CLI `--format github` (merged, PR 52).
+- G4-10 playground shell (merged, PR 56): Vue 3 and Vite in `playground/`, CSP at build, self-hosted fonts with their licences, layout and light and dark theme from DESIGN.md. Passes `gryphon check`; checked in Chromium (no CSP violations, same-origin requests only).
+- G4-11a core `check()` (merged, PR 57): the whole check on in-memory files, shared by the CLI and the playground. Output unchanged.
+- G4-11b playground UI (merged, PR 58; approved by Shawn): text areas, file type picker, example, check in the browser with core `check()`, findings, notices, live region. Dogfooded in Chromium.
+- Follow-ups from the review of PR 58:
+  - Only the light desktop screenshot stays in the repo; the rest are in comments on PRs 56 and 58 (merged, minor PR 62).
+  - Dark tint tokens for severity badges in DESIGN.md (merged, PR 63).
+  - eslint-plugin-vue for the playground's `.vue` files (merged, PR 64).
+- G4-12 offline end-to-end test and bundle size check (in review, PR 65): the built playground in Chrome, network blocked after load, same findings as core `check()`; JavaScript 110.8 KB of 150 KB gzipped. New dev dependency `playwright-core`.
+- Next: G4-14 (self-check in CI on playground source). PRs stay under about 500 lines (Shawn, review of PR 43).
+- Run the playground locally: `npm ci && npm run dev -w playground`, then open http://localhost:5173.
+- `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
 
@@ -109,3 +115,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-12-04 | #53 | STATUS update for the 4 December session. Docs only. |
 | 2026-12-04 | #54 | Our DESIGN.md: the three `borderColor` component properties removed (not in the spec); borders described in the prose. No more parser warnings. |
 | 2026-12-04 | #55 | Fix: since PR 50 the CLI printed a Vue warning ("decodeEntities option is passed but will be ignored") for Vue files. The option is now passed only to Vue's browser build. Test added. |
+| 2026-12-08 | #62 | Six playground screenshots removed from the repo and posted in comments on PRs 56 and 58, pinned to a commit on `main`; only the light desktop one stays (review of PR 58). Workflow doc: screenshots go in PRs. |

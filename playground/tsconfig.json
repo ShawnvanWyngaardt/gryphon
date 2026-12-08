@@ -7,5 +7,5 @@
     "moduleResolution": "Bundler",
     "noEmit": true
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "e2e", "vite.config.ts", "vitest.e2e.config.ts"]
 }
