@@ -39,6 +39,8 @@ Shawn must be able to explain every decision in a job interview. Each PR descrip
 5. **Decisions for Shawn:** anything you are unsure about. Ask; do not guess on scope, direction or anything hard to undo.
 6. **Size:** changed lines, and how many are tests.
 
+Screenshots from a dogfood run go in the PR description or a PR comment, linked to a commit so the link keeps working. Do not commit them. The repo keeps one: `docs/assets/playground/g4-11-desktop-light.png` (Shawn, review of PR 58).
+
 ## Ending a session
 
 Update `docs/STATUS.md` with:
