@@ -37,15 +37,7 @@ jobs:
       - name: npm audit, with accepted advisories
         env:
           ACCEPTED: |
-            [
-              {
-                "id": "GHSA-ghv9-86vm-4v8m",
-                "package": "cross-spawn",
-                "reason": "Dev-only (via ESLint), Windows batch files only; the fix (7.1.x) is younger than our 7-day rule.",
-                "accepted": "Shawn, 2 December 2026",
-                "review": "2026-12-06"
-              }
-            ]
+            []
         run: |
           npm audit --json > audit.json || true
           node --input-type=module <<'SCRIPT'

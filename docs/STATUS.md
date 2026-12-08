@@ -55,12 +55,12 @@ Last updated: 2026-12-08
 - G4-11b playground UI (merged, PR 58; approved by Shawn): text areas, file type picker, example, check in the browser with core `check()`, findings, notices, live region. Dogfooded in Chromium.
 - Follow-ups from the review of PR 58:
   - Only the light desktop screenshot stays in the repo; the rest are in comments on PRs 56 and 58 (merged, minor PR 62).
-  - Dark tint tokens for severity badges in DESIGN.md (in review, PR 63). The colour values are Shawn's call.
-  - eslint-plugin-vue for the playground's `.vue` files (in review, PR 64, new dev dependencies).
+  - Dark tint tokens for severity badges in DESIGN.md (merged, PR 63).
+  - eslint-plugin-vue for the playground's `.vue` files (merged, PR 64).
 - G4-12 offline end-to-end test and bundle size check (in review, PR 65): the built playground in Chrome, network blocked after load, same findings as core `check()`; JavaScript 110.8 KB of 150 KB gzipped. New dev dependency `playwright-core`.
 - Next: G4-14 (self-check in CI on playground source). PRs stay under about 500 lines (Shawn, review of PR 43).
 - Run the playground locally: `npm ci && npm run dev -w playground`, then open http://localhost:5173.
-- **6 December 2026:** update `cross-spawn` to 7.1.x (dependency PR, not minor) and remove its entry from the accepted list in `audit.yml`. After that date the Audit workflow fails until this is done.
+- `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
 
