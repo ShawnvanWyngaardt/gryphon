@@ -42,6 +42,11 @@ jobs:
       - run: npm run gryphon -- check
       # The playground type-checks (vue-tsc) and builds (G4-10).
       - run: npm run build -w playground
+      # G4-12: the JavaScript stays under 150 KB gzipped (AC7.4), and the
+      # built page checks the example with the network blocked after load,
+      # in the runner's own Chrome (AC7.2).
+      - run: npm run size -w playground
+      - run: npm run e2e -w playground
       # NFR-P1 and NFR-P3: 1,000 generated files must take under 15 s
       # here (10 s is the laptop target) with the heap capped at 512 MB.
       - run: npm run bench
