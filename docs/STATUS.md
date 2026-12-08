@@ -116,3 +116,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-12-04 | #54 | Our DESIGN.md: the three `borderColor` component properties removed (not in the spec); borders described in the prose. No more parser warnings. |
 | 2026-12-04 | #55 | Fix: since PR 50 the CLI printed a Vue warning ("decodeEntities option is passed but will be ignored") for Vue files. The option is now passed only to Vue's browser build. Test added. |
 | 2026-12-08 | #62 | Six playground screenshots removed from the repo and posted in comments on PRs 56 and 58, pinned to a commit on `main`; only the light desktop one stays (review of PR 58). Workflow doc: screenshots go in PRs. |
+| 2026-12-08 | #66 | README: commands with options run the built file with `node`, because Windows PowerShell 5 drops a bare `--` and npm then eats the options (a silent false pass with `--design`). Playground build and preview commands added; no `&&` anywhere. Docs only. |
