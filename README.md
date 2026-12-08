@@ -22,14 +22,20 @@ npm run build
 npm run gryphon -- check
 ```
 
-The `--` passes the rest to the CLI. `npm run gryphon -- --help` lists the options.
+The `--` passes the rest to the CLI. The commands here are written for Windows PowerShell 5 as well: one per line, no `&&`.
+
+Windows PowerShell 5 removes a bare `--` before npm sees it, so npm takes any option after it for itself. `--help` then shows npm's help, and `--design` is silently dropped. To pass options, run the built file with `node`, which works in every shell. This lists the options:
+
+```bash
+node packages/gryphon-designmd/dist/src/cli/main.js --help
+```
 
 To run the CLI in a GitHub Actions job of your own, use `--format github`. Findings then show as annotations on the files and lines, and notices as notices. The plain text format can be misread by other tools in the job: `actions/setup-node` registers a matcher for ESLint's output that turns our text lines into errors without a file. The GitHub Action (below) does this for you.
 
-`npm run gryphon` checks from the repo root, so paths are relative to it. To check another project, pass its folder and its DESIGN.md:
+Run from the repo root, the CLI checks the repo, so paths are relative to it. To check another project, pass its folder and its DESIGN.md:
 
 ```bash
-npm run gryphon -- check ../my-app/src --design ../my-app/DESIGN.md
+node packages/gryphon-designmd/dist/src/cli/main.js check ../my-app/src --design ../my-app/DESIGN.md
 ```
 
 Or run the built file from inside the other project, so paths in the report are relative to it:
@@ -40,7 +46,23 @@ node /path/to/gryphon/packages/gryphon-designmd/dist/src/cli/main.js check
 
 It checks `.css`, `.scss` and `.vue` files: Vue `<style>` blocks (CSS and SCSS), static `style` attributes and, in Tailwind projects, static `class` attributes. See "Tailwind classes" below.
 
-To try the browser playground locally, run `npm run dev -w playground` and open the address it prints. Everything runs in your browser: nothing you paste is sent anywhere.
+To try the browser playground locally, run this and open http://localhost:5173:
+
+```bash
+npm run dev -w playground
+```
+
+To see the built playground as users will get it, with its Content Security Policy, build it, then preview it at http://localhost:4173:
+
+```bash
+npm run build -w playground
+```
+
+```bash
+npm run preview -w playground
+```
+
+Everything runs in your browser: nothing you paste is sent anywhere.
 
 **Do not use `npx gryphon`.** Before our package is published, `npx` cannot find a local command with that name, so it downloads an unrelated npm package called `gryphon` instead. After release, the command will be `npx gryphon-designmd`.
 
