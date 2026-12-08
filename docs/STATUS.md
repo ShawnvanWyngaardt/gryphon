@@ -54,7 +54,7 @@ Last updated: 2026-12-04
 - G4-11a core `check()` (in review, PR 57): the whole check on in-memory files, shared by the CLI and the playground. Output unchanged.
 - G4-11b playground UI (in review, PR 58, stacked on PRs 56 and 57): text areas, file type picker, example, check in the browser with core `check()`, findings, notices, live region. Dogfooded in Chromium.
 - Next: G4-12 (offline end-to-end test and bundle size check). PRs stay under about 500 lines (Shawn, review of PR 43).
-- **6 December 2026:** update `cross-spawn` to 7.1.x (dependency PR, not minor) and remove its entry from the accepted list in `audit.yml`. After that date the Audit workflow fails until this is done.
+- `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (in review, dependency PR). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
 
