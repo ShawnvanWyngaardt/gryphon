@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -37,7 +37,8 @@ Options:
   -h, --help            Show this help
   -v, --version         Show the version
 
-Exit codes: 0 no errors, 1 errors (or too many warnings), 2 could not run.
+Exit codes: 0 no errors (or no files to check), 1 errors (or too many
+warnings), 2 could not run (such as a path that does not exist).
 `;
 
 class UsageError extends Error {}
@@ -144,6 +145,18 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     throw new UsageError(`--max-warnings must be a whole number, not "${maxWarningsText ?? ''}".`);
   }
 
+  // A path that does not exist is a typo, not an empty result: exit 2,
+  // so a CI job with a wrong path fails instead of passing (review of PR 70).
+  const missing = paths.filter((path) => !existsSync(resolve(io.cwd, path)));
+  if (missing.length > 0) {
+    for (const path of missing) {
+      io.stderr.write(
+        `Could not find ${path}. Check the path, or run gryphon in your project root.\n`,
+      );
+    }
+    return EXIT.failed;
+  }
+
   // DESIGN.md problems stop the run with exit code 2 (AC5.3).
   // The config file is read before DESIGN.md, because it can name it (AC2.7).
   const loaded = loadConfig(io.cwd, values.config);
@@ -228,6 +241,21 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
         : { isTokenSource: (file: string) => matchesAny(tokenSources, file) }),
     },
   });
+  // No files is not an error, but "No problems found in 0 files" would
+  // read like a pass. Say plainly that nothing was checked (review of PR 70).
+  if (files.length === 0) {
+    const message = `Nothing to check: found no CSS, SCSS or Vue files in ${paths.length > 0 ? 'the paths given' : 'this folder'}.`;
+    if (values.format === 'json') {
+      io.stderr.write(`${message}\n`);
+      io.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    } else if (values.format === 'github') {
+      io.stdout.write(`::notice title=gryphon::${escapeData(message)}\n`);
+    } else {
+      io.stdout.write(`${message}\n`);
+    }
+    return EXIT.ok;
+  }
+
   // Notices go to stderr; with --format github they are ::notice lines instead.
   if (values.format !== 'github') {
     for (const notice of report.notices) io.stderr.write(`${notice.message}\n`);
