@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import pkg from '../../package.json' with { type: 'json' };
@@ -17,23 +17,15 @@ export interface Io {
   stderr: { write(text: string): unknown };
 }
 
-/** Options for callers inside this package, not CLI flags. */
-export interface RunOptions {
-  /**
-   * Check only the given paths, but read every other project file for its
-   * token variables and Tailwind theme. The Action uses this on a pull
-   * request, so its fixes are the CLI's (PR 69).
-   */
-  readWholeProject?: boolean;
-}
-
 /** Exit codes (AC5.3). */
 export const EXIT = { ok: 0, problems: 1, failed: 2 } as const;
 
 const HELP = `Usage: gryphon check [paths...] [options]
 
 Checks CSS, SCSS and Vue files against the design tokens in DESIGN.md.
-Without paths, checks the current folder. Checks ${EXTENSIONS.join(', ')} files.
+Without paths, checks the current folder. With paths inside it, checks
+only those, but reads the other files for their token variables, so
+fixes are the same. Checks ${EXTENSIONS.join(', ')} files.
 
 Options:
   --design <path>       DESIGN.md to read (default: ./DESIGN.md, or "design" in the config)
@@ -69,6 +61,12 @@ function otherCase(cwd: string, path: string): string | undefined {
   return dir === '.' ? found : `${dir}/${found}`;
 }
 
+/** True when `path` is `cwd` or a path below it. */
+function inside(cwd: string, path: string): boolean {
+  const rel = relative(cwd, resolve(cwd, path));
+  return !isAbsolute(rel) && rel.split(/[\\/]/)[0] !== '..';
+}
+
 /** True when package.json in `cwd` lists Tailwind. It is read as JSON, never run. */
 function dependsOnTailwind(cwd: string): boolean {
   let data: unknown;
@@ -90,13 +88,9 @@ function dependsOnTailwind(cwd: string): boolean {
 }
 
 /** The whole CLI as a function, so it can be tested without a process. */
-export async function run(
-  argv: readonly string[],
-  io: Io,
-  options: RunOptions = {},
-): Promise<number> {
+export async function run(argv: readonly string[], io: Io): Promise<number> {
   try {
-    return await check(argv, io, options);
+    return await check(argv, io);
   } catch (error) {
     if (error instanceof UsageError || isParseArgsError(error)) {
       io.stderr.write(`Error: ${(error as Error).message}\nRun gryphon --help for usage.\n`);
@@ -113,7 +107,7 @@ function isParseArgsError(error: unknown): boolean {
   );
 }
 
-async function check(argv: readonly string[], io: Io, options: RunOptions): Promise<number> {
+async function check(argv: readonly string[], io: Io): Promise<number> {
   const { values, positionals } = parseArgs({
     args: [...argv],
     allowPositionals: true,
@@ -195,10 +189,14 @@ async function check(argv: readonly string[], io: Io, options: RunOptions): Prom
     (config.include === undefined || matchesAny(config.include, file)) &&
     !matchesAny(config.exclude ?? [], file);
   const files = findFiles(io.cwd, paths).filter(inScope);
-  // The rest of the project, as a run without paths would find it.
+  // With paths, only those are checked, but the rest of the project, as a
+  // run without paths finds it, is read for its token variables and
+  // Tailwind theme. So the fixes are the same as for the whole project.
+  // The Action relies on this on pull requests (PRs 70 and 71). A path
+  // outside the current folder belongs to another project: no context.
   const checked = new Set(files);
   const contextFiles =
-    options.readWholeProject === true && paths.length > 0
+    paths.length > 0 && paths.every((path) => inside(io.cwd, path))
       ? findFiles(io.cwd, [])
           .filter(inScope)
           .filter((file) => !checked.has(file))

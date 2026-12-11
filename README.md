@@ -32,13 +32,13 @@ node packages/gryphon-designmd/dist/src/cli/main.js --help
 
 To run the CLI in a GitHub Actions job of your own, use `--format github`. Findings then show as annotations on the files and lines, and notices as notices. The plain text format can be misread by other tools in the job: `actions/setup-node` registers a matcher for ESLint's output that turns our text lines into errors without a file. The GitHub Action (below) does this for you.
 
-Run from the repo root, the CLI checks the repo, so paths are relative to it. To check another project, pass its folder and its DESIGN.md:
+Run from the repo root, the CLI checks the repo, so paths are relative to it. When you pass paths inside the current folder, only those are checked, but the other files are still read for their token variables, so the suggested fixes are the same as for a whole run. To check another project, pass its folder and its DESIGN.md:
 
 ```bash
 node packages/gryphon-designmd/dist/src/cli/main.js check ../my-app/src --design ../my-app/DESIGN.md
 ```
 
-Or run the built file from inside the other project, so paths in the report are relative to it:
+Or run the built file from inside the other project, so paths in the report are relative to it. This is also the way to get fixes from token files outside the paths you pass:
 
 ```bash
 node /path/to/gryphon/packages/gryphon-designmd/dist/src/cli/main.js check
