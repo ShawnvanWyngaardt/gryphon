@@ -217,6 +217,15 @@ describe('runAction: same findings and fixes as the CLI (PR 69)', () => {
     expect(out).not.toContain('file=src/other.css');
     expect(summary).toContain('in 1 file');
   });
+
+  it('says there was nothing to check when the pull request changes only excluded files', async () => {
+    const dir = project({ ...files, 'gryphon.config.json': '{ "exclude": ["src/card.css"] }\n' });
+    const github = api([{ filename: 'src/card.css', status: 'modified' }]);
+    const { code, summary } = await action(dir, {}, github.fetch);
+    expect(code).toBe(0);
+    expect(summary).not.toContain('No problems found');
+    expect(summary).toContain('so there was nothing to check');
+  });
 });
 
 /** A fake GitHub API with state: the pull request's files and its comments. */
