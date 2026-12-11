@@ -9,7 +9,8 @@
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
   "exports": {
-    ".": "./src/core/index.ts"
+    ".": "./src/core/index.ts",
+    "./schema/report-v1.schema.json": "./schema/report-v1.schema.json"
   },
   "dependencies": {
     "@vue/compiler-dom": "3.5.46",

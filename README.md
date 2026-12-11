@@ -90,7 +90,7 @@ When a value equals a token but **no variable has that value**, gryphon does not
 
 These values do not count as warnings. Add the variable to a token file and they are listed again, each with its fix.
 
-With `--format json`, these notices are in the report's `notices` list, together with the notices for categories DESIGN.md has no tokens for. Each has a `kind` (`no-variable` or `category-not-checked`), its details and the same `message` as printed. The schema is `packages/gryphon-designmd/schema/report-v1.schema.json`.
+With `--format json`, these notices are in the report's `notices` list, together with the notices for categories DESIGN.md has no tokens for. Each has a `kind` (`no-variable` or `category-not-checked`), its details and the same `message` as printed. See "JSON report" below.
 
 If your CSS comes from `npx @google/design.md export --format css-tailwind`, set `"fixNaming": "google"`. Fixes then use that export's names, such as `var(--color-primary)` or `var(--text-body-md)`, and every value is listed.
 
@@ -168,6 +168,72 @@ To accept a value on purpose, put an ignore comment above it. A reason after a c
 | `gryphon-ignore-file` | Placed before any rule, ignores the whole file. In a `.vue` file, an HTML comment before the first block ignores the file; inside a `<style>` block it ignores that block only. |
 
 They work in CSS comments (`/* */`), SCSS comments (`//`) and, in Vue templates, HTML comments (`<!-- -->`). The spelling must be exact, so a typo is not silently accepted. Every ignored finding is counted: the report says, for example, "1 suppressed by ignore comments.", and the JSON report has `summary.suppressed`.
+
+## JSON report
+
+`--format json` prints one JSON object on stdout, for other tools to read. Notices also go to stderr as text, so stdout stays valid JSON. The exit code is the same as with text output: 0 no errors, 1 errors (or more warnings than `--max-warnings`), 2 could not run.
+
+```bash
+npm run gryphon -- check --format json
+```
+
+A report for one CSS file with one off-token colour and one raw spacing value:
+
+```json
+{
+  "schemaVersion": 1,
+  "tool": { "name": "gryphon-designmd", "version": "0.0.0" },
+  "designFile": "DESIGN.md",
+  "summary": { "files": 1, "errors": 1, "warnings": 0, "suppressed": 0, "skipped": 0 },
+  "findings": [
+    {
+      "file": "card.css",
+      "line": 2,
+      "column": 10,
+      "property": "color",
+      "value": "#4f46e5",
+      "category": "color",
+      "rule": "off-token",
+      "severity": "error",
+      "nearest": { "path": "colors.primary", "value": "#1B1A17", "distance": 0.3761 },
+      "fix": null,
+      "message": "#4f46e5 is not a DESIGN.md colour, and no token is close. Nearest is colors.primary (#1B1A17). If this colour is intended, add it to DESIGN.md.",
+      "approximate": false
+    }
+  ],
+  "skipped": [],
+  "notices": [
+    {
+      "kind": "no-variable",
+      "token": "spacing.md",
+      "value": "16px",
+      "count": 1,
+      "files": 1,
+      "message": "1 value in 1 file equals spacing.md (16px), but no CSS variable in your token files has that value. They are not listed one by one: define a variable for it to get a fix on each line."
+    }
+  ]
+}
+```
+
+| Field | What it holds |
+| --- | --- |
+| `schemaVersion` | `1`. Read it first: a new version means the shape changed. |
+| `summary` | Counts: files checked, errors, warnings, findings suppressed by ignore comments, files skipped. |
+| `findings` | One per value, sorted by file, line and column. `line` and `column` start at 1. `rule` is `off-token` (not a token value, an error) or `raw-token-value` (a token's value written out, a warning). `severity` follows your `rules` setting. |
+| `nearest` | The closest token, or `null`. `distance` is in OKLab units for colours and in px for sizes, 0 for an exact match. |
+| `fix` | The suggested replacement, such as `var(--space-md)`, or `null`. |
+| `approximate` | `true` when an `em` value was involved: em is measured against the root font size. |
+| `skipped` | Files that could not be read or parsed, with the reason. |
+| `notices` | Not findings. `category-not-checked`: DESIGN.md has no tokens for a category. `no-variable`: values equal to a token, with no CSS variable to use instead. |
+
+The schema is a JSON Schema (draft 2020-12) in the package, at `gryphon-designmd/schema/report-v1.schema.json`. To validate a report in a Node tool:
+
+```js
+import { createRequire } from 'node:module';
+const schema = createRequire(import.meta.url)('gryphon-designmd/schema/report-v1.schema.json');
+```
+
+Version 1 may still change until the first npm release. After that, any change to the report gets a new `schemaVersion` and a new schema file, and the old one stays published. The rule is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Configuration
 
