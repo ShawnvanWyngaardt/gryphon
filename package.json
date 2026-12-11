@@ -20,7 +20,8 @@
     "gryphon": "node packages/gryphon-designmd/dist/src/cli/main.js",
     "build:action": "node scripts/build-action.mjs",
     "bench": "node scripts/benchmark.mjs",
-    "tailwind-theme:check": "node scripts/tailwind-theme.mjs --check"
+    "tailwind-theme:check": "node scripts/tailwind-theme.mjs --check",
+    "self-check": "node scripts/self-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
