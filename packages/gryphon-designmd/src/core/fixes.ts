@@ -78,6 +78,27 @@ function tokenKey(path: string): string {
 const namedAfter = (name: string, key: string): boolean =>
   key !== '' && (name === `--${key}` || name.endsWith(`-${key}`));
 
+type SizeCategory = 'spacing' | 'radius' | 'fontSize';
+
+/**
+ * Words in a variable name that say which kind of size it holds. Token
+ * names alone are not enough: `--text-body-md` and `--space-md` both end
+ * in `md`, and both are 16px in this repo's playground (bug found in PR 67).
+ */
+const SIZE_WORDS: Record<SizeCategory, ReadonlySet<string>> = {
+  spacing: new Set(['space', 'spacing', 'gap', 'gutter', 'inset', 'margin', 'padding', 'stack']),
+  fontSize: new Set(['text', 'font', 'fs', 'type', 'typography']),
+  radius: new Set(['radius', 'rounded', 'round', 'corner', 'corners']),
+};
+
+/** The size categories a variable's name points at, from its words. */
+const sizeKinds = (name: string): SizeCategory[] => {
+  const words = name.replace(/^--/, '').toLowerCase().split('-');
+  return (Object.keys(SIZE_WORDS) as SizeCategory[]).filter((c) =>
+    words.some((w) => SIZE_WORDS[c].has(w)),
+  );
+};
+
 /** Selectors whose variables work on the whole page. */
 const isGlobal = (scope: string): boolean =>
   scope.split(',').some((s) => s.trim() === ':root' || s.trim().toLowerCase() === 'html');
@@ -184,14 +205,19 @@ export function createFixer(
       (v) => !/^var\(/i.test(v.value) && sameValue(finding, v.value),
     );
     // A size alone does not say what it is for: 8px can be spacing or a
-    // radius. So for sizes the variable must also be named after the token.
+    // radius. So for sizes the variable must also be named after the token,
+    // and its name must not say it is another kind of size.
     const sizes = finding.category !== 'color' && finding.category !== 'fontFamily';
+    const fitsCategory = (v: CssVariable): boolean => {
+      const kinds = sizeKinds(v.name);
+      return kinds.length === 0 || kinds.includes(finding.category as SizeCategory);
+    };
     // Best first: defined globally, because a scoped variable may not
     // exist where the value is used; then named after the token.
     const rank = (v: CssVariable): number =>
       (isGlobal(v.scope) ? 0 : 2) + (namedAfter(v.name, key) ? 0 : 1);
     const ranked = candidates
-      .filter((v) => !sizes || namedAfter(v.name, key))
+      .filter((v) => !sizes || (namedAfter(v.name, key) && fitsCategory(v)))
       .sort((a, b) => rank(a) - rank(b));
     const chosen = ranked[0];
     if (chosen === undefined) return null;

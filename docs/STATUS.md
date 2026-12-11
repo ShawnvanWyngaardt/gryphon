@@ -61,6 +61,7 @@ Last updated: 2026-12-11
 - Next: G4-14 (self-check in CI on playground source). PRs stay under about 500 lines (Shawn, review of PR 43).
 - Action fixes from token files the pull request does not touch (merged, PR 70): the Action checks only changed files but reads the rest of the project for token variables and the Tailwind theme. Test proves the same annotations as the CLI.
 - CLI with paths reads the rest of the project the same way (in review, PR 71; Shawn's yes on PR 70). Paths outside the current folder get no context.
+- Fix suggestions for sizes: a variable whose name says another kind of size is never offered. `margin-top: 16px` in the playground got `var(--text-body-md)`; now `var(--space-md)` (minor PR, bug found in PR 67, Shawn's yes on PR 70).
 - Run the playground locally: `npm ci`, then `npm run dev -w playground`, then open http://localhost:5173. One command per line, for Windows PowerShell 5 (minor PR 66).
 - `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
