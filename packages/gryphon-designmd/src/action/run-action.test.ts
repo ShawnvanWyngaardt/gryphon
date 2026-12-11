@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { run } from '../cli/run.js';
 import { runAction, type Fetch } from './run-action.js';
 
 const DESIGN = '---\ncolors:\n  primary: "#1B1A17"\nspacing:\n  sm: 8px\n---\n';
@@ -179,6 +180,42 @@ describe('runAction (G4-08b, FR6)', () => {
     const { out } = await action(project(files), { INPUT_SCOPE: 'all' });
     expect(out).toContain('::group::Job summary\n## James the Gryphon: DESIGN.md check');
     expect(out).toContain('::endgroup::');
+  });
+});
+
+describe('runAction: same findings and fixes as the CLI (PR 69)', () => {
+  // The pull request changes only card.css. The fix for 16px comes from
+  // tokens.css, which the pull request does not touch.
+  const files = {
+    'DESIGN.md': '---\ncolors:\n  primary: "#1B1A17"\nspacing:\n  md: 16px\n---\n',
+    'src/tokens.css': ':root {\n  --space-md: 16px;\n  --ink: #1b1a17;\n}\n',
+    'src/card.css': '.card {\n  padding: 16px;\n  margin: 13px;\n  color: #1b1a17;\n}\n',
+    'src/other.css': '.other { color: #ff0000; }\n',
+  };
+  const lines = (out: string, file: string) =>
+    out.split('\n').filter((line) => line.includes(`file=${file},`));
+
+  it('suggests the fixes the CLI suggests, from token files the pull request does not touch', async () => {
+    const dir = project(files);
+    let cli = '';
+    const code = await run(['check', '--format', 'github'], {
+      cwd: dir,
+      env: {},
+      stdout: { write: (s: string) => void (cli += s) },
+      stderr: { write: () => undefined },
+    });
+    expect(code).toBe(1);
+    const expected = lines(cli, 'src/card.css');
+    expect(expected.join('\n')).toContain('Fix: var(--space-md)');
+    expect(expected.join('\n')).toContain('Fix: var(--ink)');
+
+    const github = api([{ filename: 'src/card.css', status: 'modified' }]);
+    const { out, summary } = await action(dir, {}, github.fetch);
+    expect(lines(out, 'src/card.css')).toEqual(expected);
+    // Token files are read for their variables, but not checked or counted.
+    expect(out).not.toContain('file=src/tokens.css');
+    expect(out).not.toContain('file=src/other.css');
+    expect(summary).toContain('in 1 file');
   });
 });
 

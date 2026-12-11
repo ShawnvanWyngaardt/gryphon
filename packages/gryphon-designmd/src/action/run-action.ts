@@ -168,12 +168,18 @@ export async function runAction(env: Env, deps: ActionDeps): Promise<number> {
     ...(inputs.design === undefined ? [] : ['--design', inputs.design]),
     ...(inputs.config === undefined ? [] : ['--config', inputs.config]),
   ];
-  const code = await run(argv, {
-    cwd: env['GITHUB_WORKSPACE'] ?? '.',
-    env,
-    stdout: { write: (s: string) => void (out += s) },
-    stderr: { write: (s: string) => void (err += s) },
-  });
+  // On a pull request, the files it does not touch are still read for
+  // their token variables, so fixes match the CLI's (PR 69).
+  const code = await run(
+    argv,
+    {
+      cwd: env['GITHUB_WORKSPACE'] ?? '.',
+      env,
+      stdout: { write: (s: string) => void (out += s) },
+      stderr: { write: (s: string) => void (err += s) },
+    },
+    { readWholeProject: scope === 'changed' },
+  );
   if (code === 2) return fail(err.trim());
 
   const report = JSON.parse(out) as Report;
