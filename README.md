@@ -146,7 +146,7 @@ What it does on a pull request:
 | --- | --- | --- |
 | `design` | `DESIGN.md` | Path to DESIGN.md. |
 | `config` | `gryphon.config.json` | Path to the config file. |
-| `scope` | `changed` | `changed`: the files the pull request touches. `all`: the whole repository. |
+| `scope` | `changed` | `changed`: the files the pull request touches. Other files are still read for their token variables, so fixes match the CLI. `all`: the whole repository. |
 | `fail-on` | `error` | `error`: fail when there are errors. `never`: only report. |
 | `comment` | `true` | `false`: no pull request comment. |
 | `token` | `github.token` | The token for the GitHub API. |

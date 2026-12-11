@@ -66,6 +66,7 @@ Run from the repo root. Node 22.13 or newer (`.nvmrc` says 24).
 | `npm run test:coverage` | Vitest with coverage floors |
 | `npm run build` | Compile to `packages/gryphon-designmd/dist` |
 | `npm run gryphon -- check` | Run the built CLI on this repo (build first) |
+| `npm run self-check` | The CI self-check: no errors or warnings, and every CSS, SCSS and Vue file checked (build first) |
 
 Never use `npx gryphon`: it downloads an unrelated npm package.
 

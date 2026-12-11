@@ -12,7 +12,7 @@ inputs:
     description: Path to the config file. Default `gryphon.config.json`, if it exists.
     required: false
   scope:
-    description: '`changed` checks only the CSS, SCSS and Vue files the pull request adds or changes. `all` checks the whole repository.'
+    description: '`changed` checks only the CSS, SCSS and Vue files the pull request adds or changes. Other files are still read for their token variables, so fixes match the CLI. `all` checks the whole repository.'
     required: false
     default: changed
   fail-on:

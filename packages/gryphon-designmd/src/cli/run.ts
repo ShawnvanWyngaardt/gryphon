@@ -17,6 +17,16 @@ export interface Io {
   stderr: { write(text: string): unknown };
 }
 
+/** Options for callers inside this package, not CLI flags. */
+export interface RunOptions {
+  /**
+   * Check only the given paths, but read every other project file for its
+   * token variables and Tailwind theme. The Action uses this on a pull
+   * request, so its fixes are the CLI's (PR 69).
+   */
+  readWholeProject?: boolean;
+}
+
 /** Exit codes (AC5.3). */
 export const EXIT = { ok: 0, problems: 1, failed: 2 } as const;
 
@@ -80,9 +90,13 @@ function dependsOnTailwind(cwd: string): boolean {
 }
 
 /** The whole CLI as a function, so it can be tested without a process. */
-export async function run(argv: readonly string[], io: Io): Promise<number> {
+export async function run(
+  argv: readonly string[],
+  io: Io,
+  options: RunOptions = {},
+): Promise<number> {
   try {
-    return await check(argv, io);
+    return await check(argv, io, options);
   } catch (error) {
     if (error instanceof UsageError || isParseArgsError(error)) {
       io.stderr.write(`Error: ${(error as Error).message}\nRun gryphon --help for usage.\n`);
@@ -99,7 +113,7 @@ function isParseArgsError(error: unknown): boolean {
   );
 }
 
-async function check(argv: readonly string[], io: Io): Promise<number> {
+async function check(argv: readonly string[], io: Io, options: RunOptions): Promise<number> {
   const { values, positionals } = parseArgs({
     args: [...argv],
     allowPositionals: true,
@@ -177,11 +191,22 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
     }
   }
 
-  const files = findFiles(io.cwd, paths).filter(
-    (file) =>
-      (config.include === undefined || matchesAny(config.include, file)) &&
-      !matchesAny(config.exclude ?? [], file),
-  );
+  const inScope = (file: string): boolean =>
+    (config.include === undefined || matchesAny(config.include, file)) &&
+    !matchesAny(config.exclude ?? [], file);
+  const files = findFiles(io.cwd, paths).filter(inScope);
+  // The rest of the project, as a run without paths would find it.
+  const checked = new Set(files);
+  const contextFiles =
+    options.readWholeProject === true && paths.length > 0
+      ? findFiles(io.cwd, [])
+          .filter(inScope)
+          .filter((file) => !checked.has(file))
+      : [];
+  const readText = (file: string) => ({
+    path: file,
+    text: readFileSync(resolve(io.cwd, file), 'utf8'),
+  });
   // The check itself is in core, shared with the playground (G4-11a).
   // Here: reading files, and what only the CLI knows about the project.
   const { tokenSources } = config;
@@ -191,7 +216,8 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   const report = checkFiles({
     designPath,
     tokens: parsed.tokens,
-    files: files.map((file) => ({ path: file, text: readFileSync(resolve(io.cwd, file), 'utf8') })),
+    files: files.map(readText),
+    contextFiles: contextFiles.map(readText),
     toolVersion: pkg.version,
     options: {
       ...(config.rootPx === undefined ? {} : { rootPx: config.rootPx }),

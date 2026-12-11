@@ -73,6 +73,28 @@ describe('check: the whole pipeline on in-memory files (G4-11a)', () => {
     ).toBe(0);
   });
 
+  it('reads context files for variables, theme and Tailwind, but never judges or counts them (PR 69)', () => {
+    const report = check({
+      designPath: 'DESIGN.md',
+      tokens: TOKENS,
+      files: [
+        { path: 'a.css', text: '.a { padding: 8px; }' },
+        { path: 'b.vue', text: '<template><i class="p-[13px]"></i></template>' },
+      ],
+      contextFiles: [
+        { path: 'tokens.css', text: ':root { --sm: 8px; }\n.t { color: red; }' },
+        { path: 'app.css', text: '@import "tailwindcss";\n.x { margin: 13px; }' },
+        { path: 'broken.css', text: '.a {' },
+      ],
+      toolVersion: '0.0.0',
+    });
+    expect(report.findings.map((f) => `${f.file} ${f.value} ${f.fix ?? '-'}`)).toEqual([
+      'a.css 8px var(--sm)',
+      'b.vue p-[13px] -',
+    ]);
+    expect(report.summary).toMatchObject({ files: 2, skipped: 0 });
+  });
+
   it('detects Tailwind from the files, unless told', () => {
     const vue = '<template><i class="p-[13px]"></i></template>';
     expect(run({ 'a.vue': vue }).summary.errors).toBe(0);
