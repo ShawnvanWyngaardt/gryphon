@@ -32,13 +32,16 @@ function gryphon(dir, args) {
     stdio: ['ignore', fd, fd],
   });
   closeSync(fd);
-  const output = readFileSync(file, 'utf8');
+  const output = lf(readFileSync(file, 'utf8'));
   rmSync(file);
   if (result.status === 2) throw new Error(`gryphon could not run in examples/${dir}:\n${output}`);
   return { output: output.trimEnd(), code: result.status };
 }
 
-const read = (dir, file) => readFileSync(join(root, 'examples', dir, file), 'utf8').trimEnd();
+// Git on Windows checks files out with CRLF line endings. The docs must
+// not depend on that, so every text is read with LF.
+const lf = (text) => text.replace(/\r\n/g, '\n');
+const read = (dir, file) => lf(readFileSync(join(root, 'examples', dir, file), 'utf8')).trimEnd();
 const fence = (lang, text) => `\`\`\`${lang}\n${text}\n\`\`\``;
 const input = (dir, file, lang) => `\`${file}\`:\n\n${fence(lang, read(dir, file))}`;
 const GENERATED =
@@ -167,7 +170,7 @@ for (const [dir, make] of Object.entries(examples)) {
   }
   let current = '';
   try {
-    current = readFileSync(target, 'utf8');
+    current = lf(readFileSync(target, 'utf8'));
   } catch {
     // Missing counts as stale.
   }
