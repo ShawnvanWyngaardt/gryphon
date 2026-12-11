@@ -58,7 +58,7 @@ The Action is `action.yml` and `src/action/` (G4-08, G4-09). The playground is `
 
 - **Categories:** `color`, `fontFamily`, `fontSize`, `spacing`, `radius`. DESIGN.md has no tokens for shadows, motion, breakpoints, z-index or border width, so we do not check them.
 - **Rules:** `off-token` (error) and `raw-token-value` (warning). Config `rules` can change the severity or turn one off.
-- **Token sources:** files where tokens are defined are not checked. Without `tokenSources`, any CSS or SCSS file with a `:root` rule defining custom properties counts. With it, only matching files count. See README.
+- **Token sources:** files where tokens are defined are not checked. Without `tokenSources`, any CSS or SCSS file with a `:root` rule or an `@theme` block defining custom properties counts. With it, only matching files count. See README.
 - **Exit codes:** `0` no problems, `1` problems found, `2` the run failed (`EXIT` in `cli/run.ts`).
 
 ## Public contracts: changing these is never `minor-pr`

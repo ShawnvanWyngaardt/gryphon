@@ -201,6 +201,25 @@ describe('scanCss: local redefinitions of colours (D3, approved in PR 15)', () =
     ).toEqual([]);
   });
 
+  it('treats a file with a Tailwind @theme block as a token file (Shawn, review of PR 70)', () => {
+    expect(scan('@theme {\n  --color-brand: #6366f1;\n}\n.a { --local: #123456; }')).toEqual([]);
+  });
+
+  it('counts @theme with options, such as inline or static, and in SCSS', () => {
+    expect(scan('@theme inline { --color-brand: #6366f1; }\n.a { --x: #123456; }')).toEqual([]);
+    expect(scan('@theme static { --color-brand: #6366f1; }\n.a { --x: #123456; }')).toEqual([]);
+    expect(
+      scanCss('@theme { --color-brand: #6366f1; }\n.a { --x: #123456; }', 'a.scss', {
+        syntax: 'scss',
+      }).occurrences,
+    ).toEqual([]);
+  });
+
+  it('does not count an @theme block with no custom properties, or other at-rules', () => {
+    expect(scan('@theme {}\n.a { --x: #123456; }')).toEqual(['--x #123456 @ 2:11 [color]']);
+    expect(scan('@layer base { .a { --x: #123456; } }')).toEqual(['--x #123456 @ 1:25 [color]']);
+  });
+
   it('follows an explicit decision either way', () => {
     expect(scan('.a { --x: #123456; }', true)).toEqual([]);
     expect(scan(':root { --brand: #6366f1; }', false)).toEqual(['--brand #6366f1 @ 1:18 [color]']);
@@ -257,6 +276,13 @@ describe('scanCss: variables defined in token files (G4-05)', () => {
     ).toEqual([
       { name: '--bg', value: '#000', scope: ':root' },
       { name: '--r', value: '8px', scope: '.coord, .x' },
+    ]);
+  });
+
+  it('returns @theme variables as page-wide, because Tailwind defines them on :root', () => {
+    expect(variables('@theme {\n  --color-brand: #6366f1;\n  --spacing-md: 16px;\n}')).toEqual([
+      { name: '--color-brand', value: '#6366f1', scope: ':root' },
+      { name: '--spacing-md', value: '16px', scope: ':root' },
     ]);
   });
 
