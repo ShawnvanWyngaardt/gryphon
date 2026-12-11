@@ -54,6 +54,17 @@ describe('check: the whole pipeline on in-memory files (G4-11a)', () => {
     expect(report.findings.map((f) => f.fix)).toEqual(['var(--sm)']);
   });
 
+  it('suggests a fix from an @theme file, and does not check its definitions', () => {
+    const report = run({
+      'app.css': '@import "tailwindcss";\n@theme { --color-ink: #1B1A17; --spacing-sm: 8px; }',
+      'a.css': '.a { color: #1B1A17; padding: 8px; }',
+    });
+    expect(report.findings.map((f) => `${f.file} ${f.value} ${f.fix}`)).toEqual([
+      'a.css #1B1A17 var(--color-ink)',
+      'a.css 8px var(--spacing-sm)',
+    ]);
+  });
+
   it('applies rule settings, ignore comments and parse errors', () => {
     const report = run(
       {
