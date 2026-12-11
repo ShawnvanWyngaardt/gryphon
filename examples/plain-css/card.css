@@ -1,0 +1,17 @@
+.card {
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: #1b1a17;
+  font-family: Inter, sans-serif;
+}
+
+.card__title {
+  font-size: 15px;
+  color: #4f46e5;
+}
+
+.card__footer {
+  /* gryphon-ignore-next-line */
+  margin-top: 13px;
+}

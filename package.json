@@ -21,7 +21,8 @@
     "build:action": "node scripts/build-action.mjs",
     "bench": "node scripts/benchmark.mjs",
     "tailwind-theme:check": "node scripts/tailwind-theme.mjs --check",
-    "self-check": "node scripts/self-check.mjs"
+    "self-check": "node scripts/self-check.mjs",
+    "examples": "node scripts/examples.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

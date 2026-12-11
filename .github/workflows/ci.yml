@@ -43,6 +43,8 @@ jobs:
       # FR9, AC7.3 (G4-14): no errors, warnings or unfixed token values,
       # and every CSS, SCSS and Vue file in the repo was checked.
       - run: npm run self-check
+      # FR8, AC8.3 (G4-13): the worked examples show what the CLI prints today.
+      - run: npm run examples -- --check
       # The playground type-checks (vue-tsc) and builds (G4-10).
       - run: npm run build -w playground
       # G4-12: the JavaScript stays under 150 KB gzipped (AC7.4), and the
@@ -103,3 +105,5 @@ jobs:
       # FR9, AC7.3 (G4-14): no errors, warnings or unfixed token values,
       # and every CSS, SCSS and Vue file in the repo was checked.
       - run: npm run self-check
+      # FR8, AC8.3 (G4-13): the worked examples show what the CLI prints today.
+      - run: npm run examples -- --check
