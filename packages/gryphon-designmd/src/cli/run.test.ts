@@ -461,6 +461,43 @@ describe('gryphon check: suggested fixes (G4-05, AC3.3)', () => {
     );
   });
 
+  it('takes fixes from token files outside the paths given, but checks only the paths (PR 70)', async () => {
+    const dir = project({
+      'DESIGN.md': DESIGN,
+      'styles/tokens.css': TOKENS,
+      'src/a.css': '.a { color: #1B1A17; padding: 8px; }',
+      'src/b.css': '.b { color: red; }',
+    });
+    const whole = JSON.parse((await cli(dir, 'check', '--format', 'json')).out);
+    const report = JSON.parse((await cli(dir, 'check', 'src/a.css', '--format', 'json')).out);
+    expect(report.findings).toEqual(
+      whole.findings.filter((f: { file: string }) => f.file === 'src/a.css'),
+    );
+    expect(report.findings.map((f: { fix: string | null }) => f.fix)).toEqual([
+      'var(--primary)',
+      'var(--space-sm)',
+    ]);
+    expect(report.summary.files).toBe(1);
+  });
+
+  it('does not lend the current folder variables to paths outside it', async () => {
+    const parent = project({
+      'app/DESIGN.md': DESIGN,
+      'app/src/a.css': '.a { padding: 8px; }',
+      'tool/tokens.css': TOKENS,
+    });
+    const { out } = await cli(
+      join(parent, 'tool'),
+      'check',
+      '../app/src',
+      '--design',
+      '../app/DESIGN.md',
+      '--format',
+      'json',
+    );
+    expect(JSON.parse(out).findings).toEqual([]);
+  });
+
   it('replaces warnings that have no variable with one notice per token', async () => {
     const dir = project({
       'DESIGN.md': DESIGN,
