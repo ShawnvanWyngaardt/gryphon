@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-08
+Last updated: 2026-12-11
 
 ## Done
 
@@ -59,6 +59,7 @@ Last updated: 2026-12-08
   - eslint-plugin-vue for the playground's `.vue` files (merged, PR 64).
 - G4-12 offline end-to-end test and bundle size check (merged, PR 65): the built playground in Chrome, network blocked after load, same findings as core `check()`; JavaScript 110.8 KB of 150 KB gzipped. New dev dependency `playwright-core`.
 - Next: G4-14 (self-check in CI on playground source). PRs stay under about 500 lines (Shawn, review of PR 43).
+- Action fixes from token files the pull request does not touch (in review, from point 1 of PR 69): on a pull request the Action still checks only the changed files, but reads the rest of the project for token variables and the Tailwind theme. A test proves the same annotations and fixes as the CLI. Waiting on Shawn: should `gryphon check <paths>` on the CLI do the same?
 - Run the playground locally: `npm ci`, then `npm run dev -w playground`, then open http://localhost:5173. One command per line, for Windows PowerShell 5 (minor PR 66).
 - `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.

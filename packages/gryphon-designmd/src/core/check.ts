@@ -44,6 +44,13 @@ export interface CheckInput {
   designPath: string;
   tokens: TokenSet;
   files: readonly { path: string; text: string }[];
+  /**
+   * Other project files, read only for what they tell about the project:
+   * token variables, the Tailwind @theme, and whether Tailwind is used.
+   * Never judged or counted. The Action passes the files a pull request
+   * does not touch, so its fixes match the CLI's (PR 69).
+   */
+  contextFiles?: readonly { path: string; text: string }[];
   toolVersion: string;
   options?: CheckOptions;
 }
@@ -60,6 +67,15 @@ const syntaxOf = (path: string): 'css' | 'scss' => (path.endsWith('.scss') ? 'sc
 
 export function check(input: CheckInput): Report {
   const { designPath, tokens, files } = input;
+  const contextFiles = input.contextFiles ?? [];
+  // With context files, scan in path order, as the CLI does for a whole
+  // project, so the variables, and so the fixes, come out the same.
+  const project =
+    contextFiles.length === 0
+      ? files
+      : [...files, ...contextFiles].sort((a, b) =>
+          a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
+        );
   const options = input.options ?? {};
   const matcherOptions = options.rootPx === undefined ? {} : { rootPx: options.rootPx };
   const notices: Notice[] = [];
@@ -76,11 +92,11 @@ export function check(input: CheckInput): Report {
 
   // Class attributes are read only in Tailwind projects: elsewhere `p-4`
   // may be a Bootstrap or home-made class with another value (G4-02a).
-  const tailwind = options.tailwind ?? files.some((f) => usesTailwind(f.text));
+  const tailwind = options.tailwind ?? project.some((f) => usesTailwind(f.text));
   // The project's @theme, from its CSS and SCSS files (G4-02b).
   const theme = tailwind
     ? mergeThemes(
-        files
+        project
           .filter((f) => !f.path.endsWith('.vue'))
           .map((f) => readTheme(f.text, syntaxOf(f.path))),
       )
@@ -91,18 +107,22 @@ export function check(input: CheckInput): Report {
   const scanned: { path: string; result: ScanResult }[] = [];
   const variables: CssVariable[] = [];
   const skipped: SkippedFile[] = [];
-  for (const { path, text } of files) {
+  const checked = new Set(files);
+  for (const file of project) {
+    const { path, text } = file;
     const tokenSource =
       options.isTokenSource === undefined ? {} : { tokenSource: options.isTokenSource(path) };
     const result = path.endsWith('.vue')
       ? scanVue(text, path, { ...tokenSource, tailwind, theme })
       : scanCss(text, path, { syntax: syntaxOf(path), ...tokenSource, tailwind, theme });
+    // A context file only lends its variables: its findings and parse
+    // errors belong to the run that checks it.
     if (result.error !== undefined) {
-      skipped.push({ file: path, reason: result.error });
+      if (checked.has(file)) skipped.push({ file: path, reason: result.error });
       continue;
     }
-    scanned.push({ path, result });
     variables.push(...result.variables);
+    if (checked.has(file)) scanned.push({ path, result });
   }
 
   // Pass 2: judge each value and suggest a fix (AC3.3).
