@@ -60,7 +60,8 @@ Last updated: 2026-12-11
 - G4-12 offline end-to-end test and bundle size check (merged, PR 65): the built playground in Chrome, network blocked after load, same findings as core `check()`; JavaScript 110.8 KB of 150 KB gzipped. New dev dependency `playwright-core`.
 - Next: G4-14 (self-check in CI on playground source). PRs stay under about 500 lines (Shawn, review of PR 43).
 - Action fixes from token files the pull request does not touch (merged, PR 70): the Action checks only changed files but reads the rest of the project for token variables and the Tailwind theme. Test proves the same annotations as the CLI.
-- CLI with paths reads the rest of the project the same way (in review, PR 71; Shawn's yes on PR 70). Paths outside the current folder get no context.
+- CLI with paths reads the rest of the project the same way (merged, PR 72; Shawn's yes on PR 70). Paths outside the current folder get no context.
+- CLI exit codes (in review, PR 75; Shawn's decision on PR 70): a path given on the command line that does not exist exits 2. No CSS, SCSS or Vue files to check exits 0 and says "Nothing to check". Next after the other PR 70 follow-ups: G4-15 (accessibility).
 - Run the playground locally: `npm ci`, then `npm run dev -w playground`, then open http://localhost:5173. One command per line, for Windows PowerShell 5 (minor PR 66).
 - `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.

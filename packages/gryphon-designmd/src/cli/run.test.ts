@@ -706,6 +706,60 @@ describe('gryphon check: file discovery (AC2.9)', () => {
   });
 });
 
+describe('gryphon check: missing paths and nothing to check (review of PR 70)', () => {
+  it('exits 2 and names a path that does not exist', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: red; }' });
+    const { code, out, err } = await cli(dir, 'check', 'src/nope.css');
+    expect(code).toBe(2);
+    expect(out).toBe('');
+    expect(err).toBe(
+      'Could not find src/nope.css. Check the path, or run gryphon in your project root.\n',
+    );
+  });
+
+  it('names every missing path, and checks none of the others', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: red; }' });
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    const { code, out, err } = await cli(dir, 'check', 'a.css', 'x', 'y.css');
+    expect(code).toBe(2);
+    expect(out).toBe('');
+    expect(err).toContain('Could not find x.');
+    expect(err).toContain('Could not find y.css.');
+  });
+
+  it('exits 0 with a clear notice when no paths are given and no files are found', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'src/app.ts': '' });
+    const { code, out } = await cli(dir, 'check');
+    expect(code).toBe(0);
+    expect(out).toBe('Nothing to check: found no CSS, SCSS or Vue files in this folder.\n');
+    expect(out).not.toContain('No problems found');
+  });
+
+  it('says the same when the paths given exist but hold no files to check', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'src/app.ts': '', 'a.css': '.a { color: red; }' });
+    const { code, out } = await cli(dir, 'check', 'src');
+    expect(code).toBe(0);
+    expect(out).toBe('Nothing to check: found no CSS, SCSS or Vue files in the paths given.\n');
+  });
+
+  it('keeps stdout valid JSON and writes the notice to stderr with --format json', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN });
+    const { code, out, err } = await cli(dir, 'check', '--format', 'json');
+    expect(code).toBe(0);
+    expect(JSON.parse(out).summary.files).toBe(0);
+    expect(err).toContain('Nothing to check: found no CSS, SCSS or Vue files in this folder.');
+  });
+
+  it('writes the notice as a GitHub notice with --format github', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN });
+    const { code, out } = await cli(dir, 'check', '--format', 'github');
+    expect(code).toBe(0);
+    expect(out).toBe(
+      '::notice title=gryphon::Nothing to check: found no CSS, SCSS or Vue files in this folder.\n',
+    );
+  });
+});
+
 describe('gryphon check: --format github (review of PR 46)', () => {
   it('writes one GitHub annotation per finding, notices and a summary line', async () => {
     const dir = project({
