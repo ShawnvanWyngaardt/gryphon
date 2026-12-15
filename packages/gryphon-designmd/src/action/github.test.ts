@@ -189,6 +189,46 @@ describe('summary (AC6.4)', () => {
     );
   });
 
+  // Shawn's review of PR 70: 0 checked files is not "No problems found".
+  it('says nothing was checked when the changed files hold no file to check', () => {
+    const md = summary(report([], { summary: { ...report([]).summary, files: 0 } }), {
+      scope: 'changed',
+      files: 0,
+    });
+    expect(md).not.toContain('No problems found');
+    expect(md).toContain(
+      'This pull request changes no CSS, SCSS or Vue file that gryphon checks, so there was nothing to check. Excluded files and token files are not checked.',
+    );
+  });
+
+  it('says nothing was checked when the repository has no file to check', () => {
+    const md = summary(report([], { summary: { ...report([]).summary, files: 0 } }), {
+      scope: 'all',
+      files: 0,
+    });
+    expect(md).not.toContain('No problems found');
+    expect(md).toContain(
+      'The repository has no CSS, SCSS or Vue file that gryphon checks, so there was nothing to check.',
+    );
+  });
+
+  it('still lists notices when nothing was checked', () => {
+    const md = summary(
+      report([], {
+        summary: { ...report([]).summary, files: 0 },
+        notices: [
+          {
+            kind: 'category-not-checked',
+            category: 'spacing',
+            message: 'DESIGN.md defines no spacing tokens.',
+          },
+        ],
+      }),
+      { scope: 'all', files: 0 },
+    );
+    expect(md).toContain('### Notices\n\n- DESIGN.md defines no spacing tokens.');
+  });
+
   it('shows at most 100 findings and says how many more there are', () => {
     const many = Array.from({ length: 103 }, (_, i) => finding({ line: i + 1 }));
     const md = summary(report(many), { scope: 'all', files: 1 });
