@@ -271,7 +271,7 @@ A colour defined in a custom property outside your token files is a local redefi
 
 Which files count as token files:
 
-- **Without `tokenSources`:** any CSS or SCSS file with a `:root` rule that defines custom properties. In a `.vue` file, each `<style>` block is judged on its own: a `<style>` block with a `:root` rule counts as a token source, but the component's other style blocks are still checked.
+- **Without `tokenSources`:** any CSS or SCSS file with a `:root` rule or a Tailwind `@theme` block that defines custom properties. `@theme` counts with any option, such as `@theme inline`. In a `.vue` file, each `<style>` block is judged on its own: a `<style>` block with a `:root` rule or an `@theme` block counts as a token source, but the component's other style blocks are still checked.
 - **With `tokenSources`:** exactly the files that match its globs, and nothing else. A `:root` block anywhere else is then checked too.
 
 Only colours in custom properties are checked. A size such as `--card-gap: 13px` could be spacing, a radius or a font size, so it is left alone. SCSS `$variables` are not checked.

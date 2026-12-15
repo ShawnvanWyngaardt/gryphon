@@ -63,6 +63,7 @@ Last updated: 2026-12-11
 - CLI with paths reads the rest of the project the same way (merged, PR 72; Shawn's yes on PR 70). Paths outside the current folder get no context.
 - Fix suggestions for sizes: a variable whose name says another kind of size is never offered. `margin-top: 16px` in the playground got `var(--text-body-md)`; now `var(--space-md)` (minor PR, bug found in PR 67, Shawn's yes on PR 70).
 - Action comment with 0 checked files says "nothing to check", not "No problems found" (minor PR 73; Shawn's review of PR 70). Covers changed files that are all excluded, and `scope: all` with no file to check. Written tests first.
+- `@theme` blocks count as token files, like `:root` (PR 74, approved by Shawn). Follow-up: no fixes from `@theme reference`, which Tailwind does not write to the page. Remaining from the review of PR 70: exit 2 for a missing path. Then G4-15.
 - Run the playground locally: `npm ci`, then `npm run dev -w playground`, then open http://localhost:5173. One command per line, for Windows PowerShell 5 (minor PR 66).
 - `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
