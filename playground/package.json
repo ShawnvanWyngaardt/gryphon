@@ -12,14 +12,14 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "5.3.0",
-    "@fontsource/atkinson-hyperlegible-next": "5.3.0",
+    "@fontsource/atkinson-hyperlegible-next": "5.3.1",
     "gryphon-designmd": "0.0.0",
-    "vue": "3.5.46"
+    "vue": "3.5.47"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "6.0.11",
-    "playwright-core": "1.65.1",
-    "vite": "8.4.0",
-    "vue-tsc": "3.3.14"
+    "@vitejs/plugin-vue": "6.1.1",
+    "playwright-core": "1.65.2",
+    "vite": "8.4.1",
+    "vue-tsc": "3.4.0"
   }
 }

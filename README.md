@@ -171,7 +171,7 @@ They work in CSS comments (`/* */`), SCSS comments (`//`) and, in Vue templates,
 
 ## JSON report
 
-`--format json` prints one JSON object on stdout, for other tools to read. Notices also go to stderr as text, so stdout stays valid JSON. The exit code is the same as with text output: 0 no errors, 1 errors (or more warnings than `--max-warnings`), 2 could not run.
+`--format json` prints one JSON object on stdout, for other tools to read. Notices also go to stderr as text, so stdout stays valid JSON. The exit code is the same as with text output: 0 no errors, 1 errors (or more warnings than `--max-warnings`), 2 could not run (for example, a path that does not exist). When there are no CSS, SCSS or Vue files to check, the CLI says "Nothing to check" and exits 0.
 
 ```bash
 npm run gryphon -- check --format json
