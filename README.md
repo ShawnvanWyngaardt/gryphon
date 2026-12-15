@@ -66,6 +66,14 @@ Everything runs in your browser: nothing you paste is sent anywhere.
 
 **Do not use `npx gryphon`.** Before our package is published, `npx` cannot find a local command with that name, so it downloads an unrelated npm package called `gryphon` instead. After release, the command will be `npx gryphon-designmd`.
 
+## Worked examples
+
+Each shows the input files, the command and the real output. CI runs the CLI on them, so they always match what gryphon prints today.
+
+- [Plain CSS](examples/plain-css/README.md): errors, warnings with fixes, a notice and an ignore comment.
+- [A Vue component with Tailwind classes](examples/vue-tailwind/README.md): `class` attributes, `@theme` names and a `<style>` block.
+- [The GitHub Action on a pull request](examples/github-action/README.md): annotations and the job summary.
+
 ## Suggested fixes
 
 When a value can be replaced by a variable, gryphon says which one, for example:

@@ -8,8 +8,12 @@
 
 import { spawnSync } from 'node:child_process';
 import console from 'node:console';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
+
+import { disallowedExcludes } from './self-check-excludes.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const cli = resolve(root, 'packages/gryphon-designmd/dist/src/cli/main.js');
@@ -23,7 +27,22 @@ if (git.status !== 0) {
   console.error(`git ls-files failed: ${git.stderr}`);
   process.exit(2);
 }
-const expected = git.stdout.split('\n').filter((path) => /\.(css|scss|vue)$/.test(path));
+// Minus what gryphon.config.json excludes: only the worked examples,
+// which drift on purpose (see self-check-excludes.mjs). The CLI's own matcher, so the two cannot differ.
+const { matchesAny } = await import(
+  pathToFileURL(resolve(root, 'packages/gryphon-designmd/dist/src/cli/glob.js')).href
+);
+const config = JSON.parse(readFileSync(resolve(root, 'gryphon.config.json'), 'utf8'));
+const refused = disallowedExcludes(config.exclude);
+if (refused.length > 0) {
+  console.error(
+    `gryphon.config.json may exclude only examples/** from the self-check. Remove: ${refused.join(', ')}`,
+  );
+  process.exit(1);
+}
+const expected = git.stdout
+  .split('\n')
+  .filter((path) => /\.(css|scss|vue)$/.test(path) && !matchesAny(config.exclude ?? [], path));
 
 const run = spawnSync(process.execPath, [cli, 'check', '--format', 'json', '--max-warnings', '0'], {
   cwd: root,
