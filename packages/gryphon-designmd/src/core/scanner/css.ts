@@ -1,4 +1,10 @@
-import { parse as parseCss, type CssSyntaxError, type Declaration, type Root } from 'postcss';
+import {
+  parse as parseCss,
+  type Container,
+  type CssSyntaxError,
+  type Declaration,
+  type Root,
+} from 'postcss';
 import { parse as parseScss } from 'postcss-scss';
 import valueParser, { type Node as ValueNode } from 'postcss-value-parser';
 
@@ -19,7 +25,8 @@ export interface ScanCssOptions {
    * Whether this CSS defines the project's tokens (decision D3). In a
    * token file, custom property definitions are skipped; elsewhere their
    * colours are checked as local redefinitions. When not given, a file
-   * counts as a token file if a `:root` rule defines custom properties.
+   * counts as a token file if a `:root` rule or an `@theme` block defines
+   * custom properties.
    */
   tokenSource?: boolean;
   /** Read Tailwind `@apply` rules (G4-02b). Default false. */
@@ -152,6 +159,8 @@ export function scanCss(source: string, file: string, options: ScanCssOptions): 
     const isCustomProperty = decl.prop.startsWith('--');
     const parent = decl.parent;
     if (isCustomProperty && tokenSource) {
+      // Outside a rule, such as in `@theme`, a variable is page-wide:
+      // Tailwind defines theme variables on `:root`.
       const scope = parent?.type === 'rule' ? (parent as { selector: string }).selector : ':root';
       variables.push({ name: decl.prop, value: decl.value.trim(), scope });
       return;
@@ -235,12 +244,21 @@ export function scanCss(source: string, file: string, options: ScanCssOptions): 
 
 type Add = (category: Category, value: string, sourceIndex: number) => void;
 
-/** True when a `:root` rule, at any depth, defines custom properties. */
+/**
+ * True when a `:root` rule or a Tailwind `@theme` block, at any depth,
+ * defines custom properties. `@theme` counts with any option, such as
+ * `inline` or `static` (Shawn, review of PR 70).
+ */
 function definesRootTokens(root: Root): boolean {
+  const definesVariables = (container: Container): boolean =>
+    container.some((node) => node.type === 'decl' && node.prop.startsWith('--'));
   let found = false;
   root.walkRules((rule) => {
     if (found || !rule.selectors.some((selector) => selector.trim() === ':root')) return;
-    found = rule.some((node) => node.type === 'decl' && node.prop.startsWith('--'));
+    found = definesVariables(rule);
+  });
+  root.walkAtRules(/^theme$/i, (rule) => {
+    found ||= definesVariables(rule);
   });
   return found;
 }
