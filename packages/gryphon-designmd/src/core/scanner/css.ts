@@ -1,5 +1,6 @@
 import {
   parse as parseCss,
+  type AtRule,
   type Container,
   type CssSyntaxError,
   type Declaration,
@@ -160,9 +161,13 @@ export function scanCss(source: string, file: string, options: ScanCssOptions): 
     const parent = decl.parent;
     if (isCustomProperty && tokenSource) {
       // Outside a rule, such as in `@theme`, a variable is page-wide:
-      // Tailwind defines theme variables on `:root`.
-      const scope = parent?.type === 'rule' ? (parent as { selector: string }).selector : ':root';
-      variables.push({ name: decl.prop, value: decl.value.trim(), scope });
+      // Tailwind defines theme variables on `:root`. Not with `@theme
+      // reference`, which Tailwind never writes to the page, so its
+      // variables cannot be a fix (Shawn, review of PR 74).
+      if (!isThemeReference(parent)) {
+        const scope = parent?.type === 'rule' ? (parent as { selector: string }).selector : ':root';
+        variables.push({ name: decl.prop, value: decl.value.trim(), scope });
+      }
       return;
     }
     if (!isCustomProperty && isReference(property)) return;
@@ -261,6 +266,13 @@ function definesRootTokens(root: Root): boolean {
     found ||= definesVariables(rule);
   });
   return found;
+}
+
+/** True for an `@theme reference` block, checked as Tailwind v4.3.5 reads its options. */
+function isThemeReference(node: Declaration['parent']): boolean {
+  if (node?.type !== 'atrule') return false;
+  const rule = node as AtRule;
+  return rule.name.toLowerCase() === 'theme' && rule.params.split(/\s+/).includes('reference');
 }
 
 /** Visits words, and functions other than the skipped ones, depth first. */
