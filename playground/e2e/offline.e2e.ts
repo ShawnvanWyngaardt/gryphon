@@ -1,30 +1,18 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
-import { chromium, type Browser, type Page } from 'playwright-core';
-import { preview, type PreviewServer } from 'vite';
+import type { Browser, Page } from 'playwright-core';
+import type { PreviewServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { EXAMPLE } from '../src/example.js';
 import { runCheck } from '../src/run-check.js';
+import { dist, launch, serve } from './harness.js';
 
 /**
  * G4-12: the built playground, in a real browser, with the network
  * blocked after load (AC7.2). Run with `npm run e2e -w playground`
  * after `npm run build -w playground`.
  */
-
-const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = fileURLToPath(new URL('../dist/index.html', import.meta.url));
-
-/**
- * CI uses the runner's own Chrome, so nothing is downloaded. Set
- * GRYPHON_E2E_BROWSER to a Chromium binary to use another one.
- */
-const launch = (): Promise<Browser> => {
-  const path = process.env.GRYPHON_E2E_BROWSER;
-  return chromium.launch(path ? { executablePath: path } : { channel: 'chrome' });
-};
 
 let server: PreviewServer;
 let browser: Browser;
@@ -35,14 +23,8 @@ const requests: { url: string; afterLoad: boolean }[] = [];
 let loaded = false;
 
 beforeAll(async () => {
-  if (!existsSync(dist)) throw new Error('Build the playground first: npm run build -w playground');
-  server = await preview({
-    root,
-    logLevel: 'silent',
-    preview: { host: '127.0.0.1', port: 0, strictPort: false, open: false },
-  });
-  const url = server.resolvedUrls?.local[0];
-  if (url === undefined) throw new Error('The preview server gave no URL.');
+  let url: string;
+  ({ server, url } = await serve());
   origin = new URL(url).origin;
 
   browser = await launch();
