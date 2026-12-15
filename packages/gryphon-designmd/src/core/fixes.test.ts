@@ -101,6 +101,43 @@ describe('createFixer: the project own variable first (AC3.3, decided in PR 34)'
   });
 });
 
+describe('createFixer: a size variable must fit the category (bug found in PR 67)', () => {
+  // This repo's playground: both are 16px, and both names end in "md".
+  // Defined in this order, so the font-size variable came first.
+  const both = vars({ '--text-body-md': '16px', '--space-md': '16px' });
+
+  it('fixes 16px spacing with the spacing variable, not a font-size one', () => {
+    expect(fixText(both)(finding('spacing', 'raw-token-value', 'spacing.md', '16px'))).toBe(
+      'var(--space-md)',
+    );
+  });
+
+  it('fixes a 16px font size with the font-size variable, not a spacing one', () => {
+    const fix = fixText(vars({ '--space-md': '16px', '--font-size-md': '16px' }));
+    expect(fix(finding('fontSize', 'raw-token-value', 'typography.md.fontSize', '16px'))).toBe(
+      'var(--font-size-md)',
+    );
+  });
+
+  it('gives no fix rather than a variable named for another category', () => {
+    const fix = fixText(vars({ '--text-body-md': '16px', '--radius-md': '16px' }));
+    expect(fix(finding('spacing', 'raw-token-value', 'spacing.md', '16px'))).toBeNull();
+    expect(
+      fixText(vars({ '--space-md': '16px' }))(
+        finding('fontSize', 'raw-token-value', 'typography.md.fontSize', '16px'),
+      ),
+    ).toBeNull();
+  });
+
+  it('still accepts a variable whose name says no category', () => {
+    expect(
+      fixText(vars({ '--md': '16px' }))(
+        finding('spacing', 'raw-token-value', 'spacing.md', '16px'),
+      ),
+    ).toBe('var(--md)');
+  });
+});
+
 describe('createFixer: off-token findings', () => {
   const fix = fixText(vars({ '--navy': '#084887', '--space-2': '8px' }));
 
