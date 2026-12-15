@@ -11,7 +11,7 @@
     "e2e": "vitest run --config vitest.e2e.config.ts"
   },
   "dependencies": {
-    "@fontsource/atkinson-hyperlegible-mono": "5.3.0",
+    "@fontsource/atkinson-hyperlegible-mono": "5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "5.3.1",
     "gryphon-designmd": "0.0.0",
     "vue": "3.5.47"
