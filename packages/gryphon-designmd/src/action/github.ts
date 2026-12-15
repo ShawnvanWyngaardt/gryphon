@@ -101,6 +101,18 @@ export function summary(report: Report | null, context: SummaryContext): string 
     return `${lines.join('\n')}\n`;
   }
   const { errors, warnings, suppressed } = report.summary;
+  if (context.files === 0) {
+    // Review of PR 70: "No problems found" would claim a check that did not happen.
+    lines.push(
+      context.scope === 'changed'
+        ? 'This pull request changes no CSS, SCSS or Vue file that gryphon checks, so there was nothing to check. Excluded files and token files are not checked.'
+        : 'The repository has no CSS, SCSS or Vue file that gryphon checks, so there was nothing to check.',
+    );
+    if (report.notices.length > 0) {
+      lines.push('', '### Notices', '', ...report.notices.map((n) => `- ${n.message}`));
+    }
+    return `${lines.join('\n')}\n`;
+  }
   const scope =
     context.scope === 'changed'
       ? `the ${context.files} CSS, SCSS and Vue ${context.files === 1 ? 'file' : 'files'} this pull request adds or changes. Findings anywhere in those files are shown, including ones older than this pull request.`
