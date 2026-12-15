@@ -286,6 +286,21 @@ describe('scanCss: variables defined in token files (G4-05)', () => {
     ]);
   });
 
+  it('leaves out @theme reference variables: Tailwind does not write them to the page', () => {
+    expect(
+      variables(
+        '@theme reference {\n  --color-brand: #6366f1;\n}\n@theme inline { --color-ink: #111; }',
+      ),
+    ).toEqual([{ name: '--color-ink', value: '#111', scope: ':root' }]);
+  });
+
+  it('still treats a file with only @theme reference as a token file', () => {
+    expect(
+      scanCss('@theme reference { --color-brand: #6366f1; }', 'a.css', { syntax: 'css' })
+        .occurrences,
+    ).toEqual([]);
+  });
+
   it('returns nothing for a file that is not a token file', () => {
     expect(variables('.a { --x: #123456; }')).toEqual([]);
     expect(variables(':root { --brand: #6366f1; }', false)).toEqual([]);
