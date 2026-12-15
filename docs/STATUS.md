@@ -61,7 +61,8 @@ Last updated: 2026-12-11
 - Next: G4-14 (self-check in CI on playground source). PRs stay under about 500 lines (Shawn, review of PR 43).
 - Action fixes from token files the pull request does not touch (merged, PR 70): the Action checks only changed files but reads the rest of the project for token variables and the Tailwind theme. Test proves the same annotations as the CLI.
 - CLI with paths reads the rest of the project the same way (merged, PR 72; Shawn's yes on PR 70). Paths outside the current folder get no context.
-- `@theme` blocks count as token files, like `:root` (in review; Shawn's yes on PR 70). Remaining from that review: exit 2 for a missing path, the 16px font-size fix, "nothing to check" for 0 files. Then G4-15.
+- Fix suggestions for sizes: a variable whose name says another kind of size is never offered. `margin-top: 16px` in the playground got `var(--text-body-md)`; now `var(--space-md)` (minor PR, bug found in PR 67, Shawn's yes on PR 70).
+- `@theme` blocks count as token files, like `:root` (PR 74, approved by Shawn). Follow-up: no fixes from `@theme` options that do not write variables to the page. Remaining from the review of PR 70: exit 2 for a missing path, "nothing to check" for 0 files. Then G4-15.
 - Run the playground locally: `npm ci`, then `npm run dev -w playground`, then open http://localhost:5173. One command per line, for Windows PowerShell 5 (minor PR 66).
 - `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
@@ -120,3 +121,4 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-12-04 | #55 | Fix: since PR 50 the CLI printed a Vue warning ("decodeEntities option is passed but will be ignored") for Vue files. The option is now passed only to Vue's browser build. Test added. |
 | 2026-12-08 | #62 | Six playground screenshots removed from the repo and posted in comments on PRs 56 and 58, pinned to a commit on `main`; only the light desktop one stays (review of PR 58). Workflow doc: screenshots go in PRs. |
 | 2026-12-08 | #66 | README: commands with options run the built file with `node`, because Windows PowerShell 5 drops a bare `--` and npm then eats the options (a silent false pass with `--design`). Playground build and preview commands added; no `&&` anywhere. Docs only. |
+| 2026-12-11 | #76 | Fix suggestions: a size variable named for another kind of size (`--text-body-md` for spacing) is never offered. `margin-top: 16px` now gets `var(--space-md)`. Tests first (bug from PR 67). |
