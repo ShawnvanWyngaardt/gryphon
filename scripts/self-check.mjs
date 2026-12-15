@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-import { disallowedExcludes } from './self-check-excludes.mjs';
+import { disallowedExcludes, ruleOverrides } from './self-check-config.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const cli = resolve(root, 'packages/gryphon-designmd/dist/src/cli/main.js');
@@ -28,7 +28,7 @@ if (git.status !== 0) {
   process.exit(2);
 }
 // Minus what gryphon.config.json excludes: only the worked examples,
-// which drift on purpose (see self-check-excludes.mjs). The CLI's own matcher, so the two cannot differ.
+// which drift on purpose (see self-check-config.mjs). The CLI's own matcher, so the two cannot differ.
 const { matchesAny } = await import(
   pathToFileURL(resolve(root, 'packages/gryphon-designmd/dist/src/cli/glob.js')).href
 );
@@ -37,6 +37,13 @@ const refused = disallowedExcludes(config.exclude);
 if (refused.length > 0) {
   console.error(
     `gryphon.config.json may exclude only examples/** from the self-check. Remove: ${refused.join(', ')}`,
+  );
+  process.exit(1);
+}
+const overridden = ruleOverrides(config);
+if (overridden.length > 0) {
+  console.error(
+    `gryphon.config.json may not change rules for the self-check. Remove the rules setting for: ${overridden.join(', ')}`,
   );
   process.exit(1);
 }
