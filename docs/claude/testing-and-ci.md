@@ -27,5 +27,7 @@ Runs on every PR and every push to `main`. All checks are required on `main`.
 
 - Actions are pinned by commit SHA, with the tag in a comment.
 - Dependencies are pinned to exact versions. Dependabot proposes updates for npm and Actions.
+- The Action bundle (`action/dist`) is committed, and CI fails when it differs from what the source builds. On Dependabot npm pull requests, `dependabot-bundle.yml` rebuilds it and pushes it to the Dependabot branch, then starts CI. It runs no code the pull request changed: it skips pull requests that touch anything but manifests and the lock file, or that change esbuild, and installs with `--ignore-scripts`. In those cases, rebuild by hand: `npm run build:action`.
+- No root `overrides` for packages we depend on directly: an override drifts from the package's own version on every update. CI checks instead that there is one postcss in the tree.
 - Never skip, weaken or delete a check to make a PR green. If a check fails for a reason outside the PR, explain it in the PR and ask.
 - A new dependency, runtime or dev, needs a justification in its PR. Prefer none.
