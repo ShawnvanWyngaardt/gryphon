@@ -2,7 +2,7 @@ Third-party code bundled in action/dist/index.js.
 
 ------------------------------------------------------------------------
 
-@vue/compiler-dom 3.5.46 (MIT)
+@vue/compiler-dom 3.5.47 (MIT)
 
 The MIT License (MIT)
 
