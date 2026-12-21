@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import vue from '@vitejs/plugin-vue';
@@ -48,6 +50,20 @@ const fontLicenses = (): Plugin => ({
   },
 });
 
+/**
+ * Resolved from the gryphon-designmd package, not the repo root: npm may
+ * hoist another tool's copy to the root (vue-tsc brings its own), and the
+ * playground must use the version the package pins, like the CLI.
+ */
+const compilerDom = join(
+  dirname(
+    createRequire(
+      fileURLToPath(new URL('../packages/gryphon-designmd/package.json', import.meta.url)),
+    ).resolve('@vue/compiler-dom/package.json'),
+  ),
+  'dist/compiler-dom.esm-browser.prod.js',
+);
+
 export default defineConfig({
   // Relative paths, so the site works under any GitHub Pages path (ADR 0006).
   base: './',
@@ -55,12 +71,7 @@ export default defineConfig({
   resolve: {
     alias: {
       // Vue's browser build of the template parser has no Babel (ADR 0004).
-      '@vue/compiler-dom': fileURLToPath(
-        new URL(
-          '../node_modules/@vue/compiler-dom/dist/compiler-dom.esm-browser.prod.js',
-          import.meta.url,
-        ),
-      ),
+      '@vue/compiler-dom': compilerDom,
     },
   },
   build: {

@@ -4,12 +4,26 @@
 
 import console from 'node:console';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import process from 'node:process';
 
 import { build } from 'esbuild';
 
 const root = resolve(import.meta.dirname, '..');
 const out = join(root, 'action', 'dist');
+const packageDir = join(root, 'packages/gryphon-designmd');
+const { dependencies } = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'));
+
+// Resolve from our package, not the repo root: npm may hoist another
+// tool's copy to the root (vue-tsc brings its own @vue/compiler-dom), and
+// the bundle must contain the version our package pins.
+const compilerDom = join(
+  dirname(
+    createRequire(join(packageDir, 'package.json')).resolve('@vue/compiler-dom/package.json'),
+  ),
+  'dist/compiler-dom.esm-browser.prod.js',
+);
 mkdirSync(out, { recursive: true });
 
 const result = await build({
@@ -26,7 +40,7 @@ const result = await build({
   // build pulls in @babel/parser (about 0.5 MB) only for expressions we
   // never compile (ADR 0004). The playground uses the same build.
   alias: {
-    '@vue/compiler-dom': './node_modules/@vue/compiler-dom/dist/compiler-dom.esm-browser.prod.js',
+    '@vue/compiler-dom': compilerDom,
   },
   // Bundled CommonJS packages call require() for Node modules.
   banner: {
@@ -53,6 +67,15 @@ for (const input of Object.keys(result.metafile.inputs)) {
         : readFileSync(join(dir, file), 'utf8').trim(),
   });
 }
+// Every bundled package we depend on directly must be the pinned version.
+const wrong = [...packages]
+  .filter(([name, p]) => dependencies[name] !== undefined && dependencies[name] !== p.version)
+  .map(([name, p]) => `${name}: bundled ${p.version}, package.json pins ${dependencies[name]}`);
+if (wrong.length > 0) {
+  console.error(`The bundle has other versions than our package pins:\n  ${wrong.join('\n  ')}`);
+  process.exit(1);
+}
+
 const names = [...packages.keys()].sort();
 const licenses = names
   .map((name) => {
