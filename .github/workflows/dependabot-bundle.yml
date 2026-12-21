@@ -1,0 +1,115 @@
+# Rebuilds the committed Action bundle (action/dist) on Dependabot pull
+# requests, and pushes it to the Dependabot branch. Without this, every
+# update of a bundled package (postcss, yaml, culori and so on) fails CI's
+# "bundle is reproducible" check until someone rebuilds it by hand.
+#
+# Security. pull_request_target runs with a token that can write, so this
+# job never runs code that the pull request changed:
+#   1. Only Dependabot's own branches in this repository.
+#   2. The pull request may change only package.json files and the lock file
+#      (and the bundle, once this job has pushed it). So our scripts and
+#      source are the reviewed ones.
+#   3. esbuild, the only tool that runs, must be the version the base branch
+#      already uses. An esbuild update is left to a person.
+#   4. `npm ci --ignore-scripts`: no install script of any package runs.
+#      The updated packages are bundled as text, never executed.
+#   5. No npm cache, so nothing from this run can poison other runs.
+# The push goes to the Dependabot branch only, and fails if Dependabot pushed
+# in the meantime. The result is still reviewed like any Dependabot PR.
+name: Dependabot bundle
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-bundle-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    name: Rebuild action/dist
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'dependabot/npm_and_yarn/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the rebuilt bundle to the Dependabot branch
+      actions: write # start CI on that commit: a push with this token starts no workflow
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - name: Only manifests and the lock file changed
+        id: files
+        run: |
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          echo "$files"
+          other=$(echo "$files" | grep -Ev '^(package-lock\.json|package\.json|packages/[^/]+/package\.json|playground/package\.json|action/dist/(index\.js|licenses\.txt))$' || true)
+          if [ -n "$other" ]; then
+            echo "::notice::Not rebuilding: the pull request changes other files too: $other"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.files.outputs.go == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: esbuild is the base branch's version
+        id: esbuild
+        if: steps.files.outputs.go == 'true'
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/package-lock.json?ref=$BASE_SHA" > "$RUNNER_TEMP/base-lock.json"
+          node --input-type=module - "$RUNNER_TEMP/base-lock.json" package-lock.json <<'SCRIPT'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const esbuild = (file) =>
+            JSON.stringify(
+              Object.entries(JSON.parse(readFileSync(file, 'utf8')).packages)
+                .filter(([path]) => /node_modules\/(esbuild|@esbuild\/[^/]+)$/.test(path))
+                .map(([path, info]) => `${path}@${info.version}:${info.integrity}`)
+                .sort(),
+            );
+          const same = esbuild(process.argv[2]) === esbuild(process.argv[3]);
+          if (!same) console.log('::notice::Not rebuilding: this pull request changes esbuild. Rebuild by hand after review.');
+          appendFileSync(process.env.GITHUB_OUTPUT, `go=${same}\n`);
+          SCRIPT
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.esbuild.outputs.go == 'true'
+        with:
+          node-version: 24
+
+      - name: Rebuild the bundle
+        if: steps.esbuild.outputs.go == 'true'
+        run: |
+          npm ci --ignore-scripts
+          npm run build:action
+
+      - name: Push it to the Dependabot branch, then start CI
+        if: steps.esbuild.outputs.go == 'true'
+        run: |
+          if git diff --quiet -- action/dist && test -z "$(git status --porcelain -- action/dist)"; then
+            echo "The bundle is already up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add action/dist
+          git commit -m 'Rebuild action/dist for this dependency update'
+          # Fails, rather than overwrites, if Dependabot pushed in the meantime.
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${HEAD_REF}"
+          gh workflow run ci.yml --repo "$REPO" --ref "$HEAD_REF"

@@ -6,6 +6,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Started by dependabot-bundle.yml after it pushes a rebuilt bundle: a
+  # push with the workflow token starts no workflow by itself.
+  workflow_dispatch:
 
 permissions:
   contents: read
