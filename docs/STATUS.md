@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15
+Last updated: 2026-12-21
 
 ## Done
 
@@ -71,6 +71,12 @@ Last updated: 2026-12-15
 - Run the playground locally: `npm ci`, then `npm run dev -w playground`, then open http://localhost:5173. One command per line, for Windows PowerShell 5 (minor PR 66).
 - `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
+- Dependabot fixes (2026-12-21, in review):
+  - PR 89: the Action bundle and the playground now take `@vue/compiler-dom` from our package, not the copy npm hoists. `main` shipped 3.5.46 while 3.5.47 was pinned. The build now fails if any bundled package differs from the version our package pins. This is why Dependabot PR 87 (dev tools) failed: only the bundle check, after `vue-tsc` moved the hoisted copy. PR 87 needs no change; re-run its CI once PR 89 is merged.
+  - PR 90 (stacked on PR 89, replaces Dependabot PR 88, now closed): postcss 8.5.35, and the root `postcss` override removed, since that override drifted in PR 32 and PR 88. CI now checks that the tree has exactly one postcss.
+  - PR 91: `dependabot-bundle.yml` rebuilds `action/dist` on Dependabot npm PRs and starts CI on the new commit. It runs no code the PR changed. It can only be tested after merge.
+  - Merge order: 89, then 90, then 91.
+- Waiting on Shawn: `main` has no branch protection right now, and the `main` ruleset is disabled (checked 2026-12-21). Required checks are off. Please switch them back on.
 - Open question from PR 9: did an editor pop up when Shawn ran Google's CLI? The answer decides whether section B of the issue draft stays.
 
 ## Blocked
