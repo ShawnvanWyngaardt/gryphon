@@ -15,7 +15,7 @@
   "dependencies": {
     "@vue/compiler-dom": "3.5.47",
     "culori": "4.0.2",
-    "postcss": "8.5.34",
+    "postcss": "8.5.35",
     "postcss-scss": "4.0.9",
     "postcss-value-parser": "4.2.0",
     "yaml": "2.9.1"
