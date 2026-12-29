@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 
 import type { Report } from '../core/index.js';
@@ -134,7 +135,14 @@ export async function runAction(env: Env, deps: ActionDeps): Promise<number> {
   const summaryFile = env['GITHUB_STEP_SUMMARY'];
   const publish = async (markdown: string, onlyUpdate = false): Promise<void> => {
     if (summaryFile !== undefined && summaryFile !== '') appendFileSync(summaryFile, markdown);
-    log(`::group::Job summary\n${markdown}::endgroup::`);
+    // The summary holds file names and values from the pull request, so
+    // workflow commands are off while it prints: a line in it that starts
+    // with `::` must not become an annotation (G4-16, finding 2). The
+    // token is random, so the summary cannot turn them back on.
+    const token = randomUUID().replaceAll('-', '');
+    log(
+      `::group::Job summary\n::stop-commands::${token}\n${markdown.endsWith('\n') ? markdown : `${markdown}\n`}::${token}::\n::endgroup::`,
+    );
     if (!inputs.comment || pr === null) return;
     // On a pull request from a fork the token cannot write (AC6.4).
     if (pr.fork) {
