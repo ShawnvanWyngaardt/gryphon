@@ -79,7 +79,31 @@ export function changedFiles(files: readonly { filename: string; status: string 
 }
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
-const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+const ZWSP = '\u200b';
+
+/**
+ * Text from the project (values, notices, parse errors), made plain text
+ * in GitHub Markdown: the bot posts it, so it must not ping people, add
+ * links, images or HTML, or link an issue (G4-16, finding 3). Markdown
+ * characters get a backslash; a zero-width space breaks mentions, bare
+ * links and issue numbers. Safe in a table cell.
+ */
+const text = (value: string): string =>
+  value
+    .replace(/\r?\n/g, ' ')
+    .replace(/[\\`*_{}[\]<>!|~]/g, (c) => `\\${c}`)
+    .replace(/@/g, `@${ZWSP}`)
+    .replace(/#(?=\d+\b)/g, `#${ZWSP}`)
+    .replace(/:\/\//g, `:${ZWSP}//`)
+    .replace(/\b(www)\./gi, `$1${ZWSP}.`);
+
+/** A code span that holds any text, backticks included. Safe in a table cell. */
+const code = (value: string): string => {
+  const flat = value.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|');
+  const longest = Math.max(0, ...(flat.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = '`'.repeat(longest + 1);
+  return longest === 0 ? `${fence}${flat}${fence}` : `${fence} ${flat} ${fence}`;
+};
 const MAX_ROWS = 100;
 
 export interface SummaryContext {
@@ -109,7 +133,7 @@ export function summary(report: Report | null, context: SummaryContext): string 
         : 'The repository has no CSS, SCSS or Vue file that gryphon checks, so there was nothing to check.',
     );
     if (report.notices.length > 0) {
-      lines.push('', '### Notices', '', ...report.notices.map((n) => `- ${n.message}`));
+      lines.push('', '### Notices', '', ...report.notices.map((n) => `- ${text(n.message)}`));
     }
     return `${lines.join('\n')}\n`;
   }
@@ -131,9 +155,9 @@ export function summary(report: Report | null, context: SummaryContext): string 
       '| --- | --- | --- | --- | --- |',
     );
     for (const f of report.findings.slice(0, MAX_ROWS)) {
-      const fix = f.fix === null ? ' ' : ` \`${cell(f.fix)}\` `;
+      const fix = f.fix === null ? ' ' : ` ${code(f.fix)} `;
       lines.push(
-        `| \`${cell(`${f.file}:${f.line}:${f.column}`)}\` | ${f.severity} | ${f.rule} | ${cell(f.message)} |${fix}|`,
+        `| ${code(`${f.file}:${f.line}:${f.column}`)} | ${f.severity} | ${f.rule} | ${text(f.message)} |${fix}|`,
       );
     }
     const more = report.findings.length - MAX_ROWS;
@@ -141,14 +165,14 @@ export function summary(report: Report | null, context: SummaryContext): string 
       lines.push('', `And ${more} more. Run \`gryphon check\` locally to see them all.`);
   }
   if (report.notices.length > 0) {
-    lines.push('', '### Notices', '', ...report.notices.map((n) => `- ${n.message}`));
+    lines.push('', '### Notices', '', ...report.notices.map((n) => `- ${text(n.message)}`));
   }
   if (report.skipped.length > 0) {
     lines.push(
       '',
       '### Skipped files',
       '',
-      ...report.skipped.map((s) => `- \`${s.file}\`: ${s.reason}`),
+      ...report.skipped.map((s) => `- ${code(s.file)}: ${text(s.reason)}`),
     );
   }
   return `${lines.join('\n')}\n`;
