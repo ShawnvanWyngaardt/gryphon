@@ -11,8 +11,7 @@ Last updated: 2026-12-29 (G4-16)
 5. Turn the `main` ruleset back on (Settings, then Rules, then Rulesets, then main, then Enforcement: Active). It is still disabled, which is how PRs 94 and 95 merged with a red check.
 6. The error message at the top of https://github.com/ShawnvanWyngaardt/gryphon/actions/runs/52171428306. Every `dependabot-bundle.yml` run ends in `startup_failure`, and the API shows no reason.
 7. Design review notes for G4-17 (desktop, phone width, keyboard, Lighthouse, NVDA).
-8. Review PR 102 (G4-16 security review, 8 findings) and PR 103 (fix 1: symlinks followed only inside the project, as you chose). Open questions there: may security fixes be `minor-pr`; should `design` and `--config` also stay inside the project; accept or wait on the low `minimatch` advisory.
-9. Next after those: G4-16 fixes 2 to 5 (job summary injection, Markdown injection, deep Vue nesting, glob backtracking), one PR each.
+8. G4-16 open questions: should `design` and `--config` also stay inside the project (PR 103); accept the low `minimatch` advisory in SPEC 8.2, or wait for Dependabot.
 
 ## Done
 
@@ -89,7 +88,8 @@ Last updated: 2026-12-29 (G4-16)
   - PR 98 (in review): five subagents in `.claude/agents/`. A catch-up summary is in a comment on PR 98.
   - Already merged, but STATUS did not say so: G4-14 (PR 67), G4-06 (PR 68), G4-15 (axe-core and keyboard checks; only the screen reader pass is left).
   - `@theme` follow-up done (minor PR 100): checked against Tailwind v4.3.5's source. Only `reference` writes no variables, so only it gives no `var()` fixes (since PR 83). Its class fixes stay, because Tailwind still makes those classes. `inline` writes variables like plain `@theme`. PR 68's `exports` points at TypeScript source; it goes into G4-19.
-  - G4-16 security review (in review): `docs/SECURITY-REVIEW.md`, 8 findings (1 high, 3 medium, 2 low, 2 info). Fixes follow as separate PRs, high first: symlinks, job summary injection, Markdown injection, deep Vue nesting, glob backtracking.
+  - G4-16 security review done: `docs/SECURITY-REVIEW.md` (PR 102), 8 findings. Fixed: 1 symlinks only inside the project (PR 103), 2 job summary command injection (PR 105), 3 Markdown injection in the PR comment (PR 106), 4 deep Vue templates (PR 107), 5 glob backtracking and files over 1 MB skipped (PR 108). Left: 6 release gaps (G4-19), 7 `dependabot-bundle.yml` startup failure (waits on Shawn), 8 `minimatch` advisory. Shawn: G4-16 fixes may be `minor-pr`.
+  - Next: G4-19 release workflow (includes the PR 68 `exports` fix; decide with Shawn what the package ships).
   - Next, in Shawn's order: the `@theme` follow-up, then G4-16 (security review), G4-19 (release workflow), G4-17 (waits for design notes), the Gate 4 review.
 - Dependabot fixes (2026-12-21, merged):
   - PR 89: the Action bundle and the playground now take `@vue/compiler-dom` from our package, not the copy npm hoists. `main` shipped 3.5.46 while 3.5.47 was pinned. The build now fails if any bundled package differs from the version our package pins. This is why Dependabot PR 87 (dev tools) failed: only the bundle check, after `vue-tsc` moved the hoisted copy. PR 87 needs no change; re-run its CI once PR 89 is merged.
@@ -156,3 +156,9 @@ Allowed since PR 4 (CI) merged and its four checks became required on `main`. Si
 | 2026-12-15 | #73 | Action comment says "nothing to check" when 0 files were checked (every changed file excluded, or `scope: all` found none), not "No problems found". Tests first (review of PR 70). |
 | 2026-12-29 | #99 | STATUS update for the 29 December session, with a Waiting on Shawn list at the top. Docs only. |
 | 2026-12-29 | #100 | Test that `@theme reference` names still give class fixes (Tailwind makes the classes), and a code comment. Follow-up of PR 83, checked against Tailwind's source. |
+| 2026-12-29 | #101 | STATUS: `@theme` follow-up done, next is G4-16. Docs only. |
+| 2026-12-29 | #104 | STATUS: G4-16 review and fix 1 in review. Docs only. |
+| 2026-12-29 | #105 | G4-16 fix 2: the job summary prints between `::stop-commands::` and a random token, so file names cannot add annotations. Tests first; checked in the real Action log. |
+| 2026-12-29 | #106 | G4-16 fix 3: project text in the PR comment and summary is escaped (no mentions, links, images, HTML); file names and fixes in code spans. Tests first. |
+| 2026-12-29 | #107 | G4-16 fix 4: Vue templates walked without recursion; 10,000 deep no longer crashes the run. Tests first; shadcn-vue output identical. |
+| 2026-12-29 | #108 | G4-16 fix 5: glob matcher without backtracking (same answers as the old regex), and files over 1 MB skipped with a reason. Tests first; shadcn-vue output identical. |
