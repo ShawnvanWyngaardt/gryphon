@@ -16,7 +16,16 @@ const work = mkdtempSync(join(tmpdir(), 'gryphon-pack-'));
 const problems = [];
 const run = (cmd, args, cwd, ok = [0]) => {
   try {
-    return { code: 0, out: execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: 'pipe' }) };
+    return {
+      code: 0,
+      out: execFileSync(cmd, args, {
+        cwd,
+        encoding: 'utf8',
+        stdio: 'pipe',
+        // npm is a .cmd file on Windows, which needs a shell.
+        shell: process.platform === 'win32',
+      }),
+    };
   } catch (error) {
     if (!ok.includes(error.status)) throw error;
     return { code: error.status, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
