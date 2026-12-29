@@ -1,0 +1,126 @@
+# Release from a version tag (G4-19, ADR 0006). Pushing v1.2.3 checks the
+# tagged commit again, publishes gryphon-designmd 1.2.3 to npm with
+# provenance, and moves the Action's major tag v1 to the same commit.
+#
+# Three jobs, so each holds only the rights it needs:
+#   verify      reads the repo and runs every check. No publish rights.
+#   npm         may mint an OIDC token for npm Trusted Publishing. It runs
+#               no install scripts. It waits for approval in the `npm`
+#               environment, if Shawn sets a reviewer there.
+#   action-tag  may push one tag. It runs no project code.
+#
+# No npm token is stored anywhere. Actions are pinned by commit SHA
+# (NFR-S5), and no caches are used, so a cache written by a pull request
+# cannot reach a release.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the tagged commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      npm-tag: ${{ steps.plan.outputs.npm-tag }}
+      major-tag: ${{ steps.plan.outputs.major-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          # No cache, even if package.json gains a packageManager field.
+          package-manager-cache: false
+      # The tag matches package.json, is plain semver, and the package is
+      # no longer private. The tag reaches the shell only through env.
+      - name: Release plan
+        id: plan
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/release-plan.mjs "$TAG" >> "$GITHUB_OUTPUT"
+      # Only reviewed code is released: the commit must be on main.
+      - name: The tag is on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+      - run: npm run build
+      - run: npm run self-check
+      - run: npm run pack:check
+      # The Action users get at this tag is exactly what the source builds.
+      - run: npm run build:action
+      - run: git diff --exit-code -- action/dist && test -z "$(git status --porcelain -- action/dist)"
+
+  npm:
+    name: Publish to npm
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: npm supports Trusted Publishing
+        run: node scripts/release-plan.mjs --npm "$(npm --version)"
+      # This job can publish, so no dependency's install script runs here.
+      # The build is only tsc. Accepted risk (security review of this PR):
+      # tsc is third-party code that runs while the OIDC token can be
+      # minted. The lock file pins its exact bytes by hash.
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      # npm tries Trusted Publishing (OIDC) first, and its token replaces any
+      # other (npm 11.19.1, lib/utils/oidc.js). NPM_TOKEN is only for the very
+      # first publish, before npm knows the package: a one-time secret in the
+      # `npm` environment, deleted straight after (docs/RELEASING.md). Unset,
+      # it is empty and only OIDC can publish.
+      - name: Publish
+        env:
+          NPM_TAG: ${{ needs.verify.outputs.npm-tag }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish -w packages/gryphon-designmd --provenance --access public --ignore-scripts --tag "$NPM_TAG"
+
+  action-tag:
+    name: Move the Action's major tag
+    needs: [verify, npm]
+    if: needs.verify.outputs.major-tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # `uses: ShawnvanWyngaardt/gryphon@v1` gets this release. The docs
+      # still tell users to pin a commit SHA (ADR 0006).
+      - name: Move the major tag
+        env:
+          MAJOR: ${{ needs.verify.outputs.major-tag }}
+        run: |
+          git tag --force "$MAJOR" "$GITHUB_SHA"
+          git push --force origin "refs/tags/$MAJOR"
