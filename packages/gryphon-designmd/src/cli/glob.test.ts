@@ -33,3 +33,84 @@ describe('matchesAny: the small glob subset used in gryphon.config.json', () => 
     expect(matchesAny([], 'a.css')).toBe(false);
   });
 });
+
+describe('matchesAny: no catastrophic backtracking (G4-16, finding 5)', () => {
+  // The config comes from the pull request, so a glob must not hang the job.
+  it('answers at once for many ** against a deep path', () => {
+    const glob = `${'**/'.repeat(8)}x`;
+    const path = `${'a/'.repeat(60)}y`;
+    const start = performance.now();
+    expect(matchesAny([glob], path)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('answers at once for many * in one folder name', () => {
+    const start = performance.now();
+    expect(matchesAny([`${'*a'.repeat(20)}b`], 'a'.repeat(200))).toBe(false);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  // The regex this matcher replaced, as the reference for small inputs.
+  function oldRegExp(glob: string): RegExp {
+    let pattern = '';
+    for (let i = 0; i < glob.length; i++) {
+      const ch = glob[i] ?? '';
+      if (ch === '*' && glob[i + 1] === '*') {
+        if (glob[i + 2] === '/') {
+          pattern += '(?:.*/)?';
+          i += 2;
+        } else {
+          pattern += '.*';
+          i += 1;
+        }
+      } else if (ch === '*') pattern += '[^/]*';
+      else if (ch === '?') pattern += '[^/]';
+      else pattern += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    }
+    return new RegExp(`^${pattern}$`);
+  }
+
+  it('gives the same answer as the old regex on every small case', () => {
+    const globs = [
+      '**',
+      '**/',
+      '**/*',
+      '*/**',
+      'a/**/b',
+      'a**',
+      '**a',
+      '?/*',
+      'a/?*',
+      '**/**/a',
+      '*.css',
+      '**/*.c?s',
+      'a/**',
+      '***',
+      'a*/b',
+    ];
+    const paths = [
+      '',
+      'a',
+      'b',
+      'a/b',
+      'a/a/b',
+      'ab/b',
+      'x/a',
+      'a.css',
+      'd/a.cs',
+      'd/e/a.css',
+      'a/',
+      '/a',
+      'aa/b/a',
+    ];
+    for (const glob of globs) {
+      for (const path of paths) {
+        expect([glob, path, matchesAny([glob], path)]).toEqual([
+          glob,
+          path,
+          oldRegExp(glob).test(path),
+        ]);
+      }
+    }
+  });
+});
