@@ -50,3 +50,11 @@ Update `docs/STATUS.md` with:
 - **Blocked:** what is blocked and on whom, or "None".
 
 Also update the "Last updated" date and, when a ticket closes, its row in the size table.
+
+## Subagents
+
+Five subagents live in `.claude/agents/`: `scout`, `ci-investigator`, `pr-reviewer`, `dogfooder` and `security-auditor`. They keep the main conversation small: long files, logs and test output stay inside the subagent, and only a short answer comes back.
+
+- Use one when a task would pull a lot of text into the conversation: several docs, a CI log, dogfood output, a full diff review.
+- Do not use one for a single-file read or a one-line command. Each subagent also uses Shawn's Pro limits.
+- Subagents never commit, push, or act on GitHub, and never change repository files. Only the main agent does that.
