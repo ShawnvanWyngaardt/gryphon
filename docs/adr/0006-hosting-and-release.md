@@ -47,7 +47,7 @@ We publish three things: the playground (a static site), the npm package `grypho
 ## What we give up
 
 - **No `frame-ancestors`.** GitHub Pages cannot set custom headers, so another site could show the playground inside a frame. The playground has no login and no actions worth tricking someone into, so the risk is low.
-- **The first npm publish may need a short-lived token.** npm may require the package to exist before Trusted Publishing can be set up [Guessing: check in G4-19]. If so, we use a one-time token and delete it straight after.
+- **The first npm publish needs a short-lived token.** Checked in G4-19 in npm's own source (11.19.1, `lib/utils/oidc.js`): npm swaps the GitHub OIDC token for a publish token per package name, and falls back quietly to a normal token if that fails. So a package npm does not know yet cannot use Trusted Publishing [Likely: docs.npmjs.com was out of reach]. The first publish uses a one-time `NPM_TOKEN` secret in the `npm` environment, deleted straight after. Every later release uses Trusted Publishing, with no change to the workflow (`docs/RELEASING.md`).
 - **Built code is committed** (`action/dist`). That adds noise to diffs. We mark it as generated so GitHub collapses it.
 - **Writing our own small Action helpers** instead of using `@actions/*` means a little more code, in exchange for no dependencies in the Action.
 - **Manual version bumps** are easy to forget. With releases this rare, that is acceptable.
