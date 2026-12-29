@@ -11,6 +11,8 @@ Last updated: 2026-12-29
 5. Turn the `main` ruleset back on (Settings, then Rules, then Rulesets, then main, then Enforcement: Active). It is still disabled, which is how PRs 94 and 95 merged with a red check.
 6. The error message at the top of https://github.com/ShawnvanWyngaardt/gryphon/actions/runs/52171428306. Every `dependabot-bundle.yml` run ends in `startup_failure`, and the API shows no reason.
 7. Design review notes for G4-17 (desktop, phone width, keyboard, Lighthouse, NVDA).
+8. Review PR 102 (G4-16 security review, 8 findings) and PR 103 (fix 1: symlinks followed only inside the project, as you chose). Open questions there: may security fixes be `minor-pr`; should `design` and `--config` also stay inside the project; accept or wait on the low `minimatch` advisory.
+9. Next after those: G4-16 fixes 2 to 5 (job summary injection, Markdown injection, deep Vue nesting, glob backtracking), one PR each.
 
 ## Done
 
