@@ -10,15 +10,23 @@ How a release goes out (G4-19, ADR 0006). Releases are rare, so this is a checkl
 
 Nobody publishes from a laptop. No npm token is stored, except once, for the first publish.
 
-## One-time setup (Shawn, before v1.0.0)
+## One-time setup (Shawn)
 
-These are settings on GitHub and npm that only Shawn can change.
+These are settings on GitHub and npm that only Shawn can change. Do them in this order.
 
-1. **GitHub environment.** Settings, Environments, New environment, name `npm`. Add yourself as a required reviewer, and limit deployment to tags matching `v*`. Then no release reaches npm without your click.
-2. **Tag protection.** Settings, Rules, Rulesets, a tag ruleset: only you may create, move or delete tags matching `v*.*.*`. Leave the major tag (`v1`) out of it: the workflow moves that one.
-3. **First publish token.** On npmjs.com, create a granular access token with read and write access, valid for 1 day. Add it as the secret `NPM_TOKEN` in the `npm` environment (not as a repository secret).
-4. After the first release has published, **delete the token** on npmjs.com and the secret on GitHub.
-5. **Trusted publisher.** On npmjs.com, open the package settings for `gryphon-designmd`, then Trusted publishing, then GitHub Actions. Enter owner `ShawnvanWyngaardt`, repository `gryphon`, workflow `release.yml`, environment `npm`. Every later release uses this, with no token.
+**Before the first release:**
+
+1. **GitHub environment.** Settings, Environments, New environment, name `npm`. Add yourself as a required reviewer, and leave "Allow administrators to bypass" off. Limit deployment to tags matching `v*`. Then no release reaches npm without your click.
+2. **Tag protection.** Settings, Rules, Rulesets, a tag ruleset: only you may create, move or delete tags matching `v*.*.*`. Leave the major tag (`v1`) out of it, because the workflow moves that one. The environment's tag limit in step 1 only means something together with this ruleset.
+3. **First publish token.** On npmjs.com, create a granular access token with read and write access, valid for 1 day, with no IP exemptions. A package that does not exist yet cannot be picked, so this token can publish **every package you own**. Keep it short-lived. Add it as the secret `NPM_TOKEN` in the `npm` environment (not as a repository secret).
+
+**Then release v1.0.0** (next section).
+
+**Straight after the first release:**
+
+4. **Delete the token** on npmjs.com, and the `NPM_TOKEN` secret on GitHub.
+5. **Trusted publisher.** On npmjs.com, open the settings of `gryphon-designmd`, then Trusted publishing, then GitHub Actions. Enter owner `ShawnvanWyngaardt`, repository `gryphon`, workflow `release.yml` and environment `npm`.
+6. **Turn tokens off for the package.** In the same settings, under publishing access, choose "Require two-factor authentication and disallow tokens". npm falls back to a token when Trusted Publishing fails, so without this step, a leaked token could still publish. Trusted Publishing keeps working.
 
 ## Each release
 

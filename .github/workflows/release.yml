@@ -43,6 +43,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          # No cache, even if package.json gains a packageManager field.
+          package-manager-cache: false
       # The tag matches package.json, is plain semver, and the package is
       # no longer private. The tag reaches the shell only through env.
       - name: Release plan
@@ -84,10 +86,13 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - name: npm supports Trusted Publishing
         run: node scripts/release-plan.mjs --npm "$(npm --version)"
       # This job can publish, so no dependency's install script runs here.
-      # The build is only tsc.
+      # The build is only tsc. Accepted risk (security review of this PR):
+      # tsc is third-party code that runs while the OIDC token can be
+      # minted. The lock file pins its exact bytes by hash.
       - run: npm ci --ignore-scripts
       - run: npm run build
       # npm tries Trusted Publishing (OIDC) first, and its token replaces any
@@ -99,7 +104,7 @@ jobs:
         env:
           NPM_TAG: ${{ needs.verify.outputs.npm-tag }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish -w packages/gryphon-designmd --provenance --access public --tag "$NPM_TAG"
+        run: npm publish -w packages/gryphon-designmd --provenance --access public --ignore-scripts --tag "$NPM_TAG"
 
   action-tag:
     name: Move the Action's major tag
