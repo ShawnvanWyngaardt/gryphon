@@ -162,26 +162,43 @@ function scanStyleBlock(
   });
 }
 
-/** All comment nodes, depth first. */
-function comments(
-  children: readonly (TemplateChildNode | RootNode['children'][number])[],
-): CommentNode[] {
-  const found: CommentNode[] = [];
-  for (const child of children) {
-    if (child.type === NodeTypes.COMMENT) found.push(child);
-    else if (child.type === NodeTypes.ELEMENT) found.push(...comments(child.children));
+type TemplateNode = TemplateChildNode | RootNode['children'][number];
+
+/**
+ * Every node under `children`, depth first, in document order. A loop with
+ * its own stack, not recursion: a template nested 10,000 deep overflowed
+ * the call stack and stopped the whole run (G4-16, finding 4).
+ */
+function* nodes(children: readonly TemplateNode[]): Generator<TemplateNode> {
+  const stack: TemplateNode[] = [];
+  for (let i = children.length - 1; i >= 0; i -= 1) {
+    const child = children[i];
+    if (child !== undefined) stack.push(child);
   }
-  return found;
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+    yield node;
+    if (node.type === NodeTypes.ELEMENT) {
+      // A loop, not push(...children): spreading 200,000 siblings overflows too.
+      for (let i = node.children.length - 1; i >= 0; i -= 1) {
+        const child = node.children[i];
+        if (child !== undefined) stack.push(child);
+      }
+    }
+  }
+}
+
+/** All comment nodes, depth first. */
+function comments(children: readonly TemplateNode[]): CommentNode[] {
+  return [...nodes(children)].filter((n): n is CommentNode => n.type === NodeTypes.COMMENT);
 }
 
 /** All static attributes with this name in the template, depth first. */
 function attributesNamed(children: TemplateChildNode[], name: string): AttributeNode[] {
   const found: AttributeNode[] = [];
-  for (const child of children) {
-    if (child.type !== NodeTypes.ELEMENT) continue;
-    const attr = attribute(child, name);
+  for (const node of nodes(children)) {
+    if (node.type !== NodeTypes.ELEMENT) continue;
+    const attr = attribute(node, name);
     if (attr?.value !== undefined) found.push(attr);
-    found.push(...attributesNamed(child.children, name));
   }
   return found;
 }
@@ -214,9 +231,9 @@ function classOccurrences(file: string, attr: AttributeNode, theme?: ProjectThem
 /** The expressions of bound `:class` and `v-bind:class` attributes, depth first. */
 function boundClasses(children: TemplateChildNode[]): SimpleExpressionNode[] {
   const found: SimpleExpressionNode[] = [];
-  for (const child of children) {
-    if (child.type !== NodeTypes.ELEMENT) continue;
-    for (const prop of child.props) {
+  for (const node of nodes(children)) {
+    if (node.type !== NodeTypes.ELEMENT) continue;
+    for (const prop of node.props) {
       if (
         prop.type === NodeTypes.DIRECTIVE &&
         prop.name === 'bind' &&
@@ -227,7 +244,6 @@ function boundClasses(children: TemplateChildNode[]): SimpleExpressionNode[] {
         found.push(prop.exp);
       }
     }
-    found.push(...boundClasses(child.children));
   }
   return found;
 }
