@@ -245,6 +245,8 @@ Version 1 may still change until the first npm release. After that, any change t
 
 ## Configuration
 
+Without paths, gryphon checks every `.css`, `.scss` and `.vue` file in the folder, following `.gitignore` in a git repository and skipping `node_modules`, `dist`, `build` and `coverage`. A symlink is followed only if it points inside the project; a link that leads outside is not read, and gryphon names it in a notice.
+
 Everything works without a config file. To change the defaults, add `gryphon.config.json` to your project root, or pass `--config <path>`. It is plain JSON: it is read, never run. Every field is optional:
 
 ```json
