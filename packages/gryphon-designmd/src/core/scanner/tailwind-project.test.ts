@@ -35,6 +35,13 @@ describe('readTheme (G4-02b, AC2.5)', () => {
     });
   });
 
+  it('reads @theme reference names too: Tailwind still makes their classes', () => {
+    // `reference` writes no variables (so no var() fixes, see css.ts), but
+    // `bg-brand` still works, so a class fix from it is right (Tailwind v4.3.5).
+    const { theme } = readTheme('@theme reference { --color-brand: #6366f1; }', 'css');
+    expect(theme.names.color).toEqual({ brand: '#6366f1' });
+  });
+
   it('reads every @theme form, and only @theme blocks', () => {
     const css =
       '@theme { --color-a: #000; }\n@theme static { --color-b: #111; }\n.x { --color-c: #222; }';

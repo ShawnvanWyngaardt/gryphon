@@ -67,6 +67,8 @@ export function readTheme(source: string, syntax: 'css' | 'scss'): ThemePart {
     if (!decl.prop.startsWith('--')) return;
     const value = decl.value.trim();
     const parent = decl.parent;
+    // Every @theme option counts here, `reference` too: Tailwind writes no
+    // variables for it, but still makes its classes, so class fixes hold.
     const inTheme =
       parent?.type === 'atrule' && (parent as { name?: string }).name?.toLowerCase() === 'theme';
     if (!inTheme) {
