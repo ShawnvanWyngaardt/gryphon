@@ -1,6 +1,17 @@
 # Status
 
-Last updated: 2026-12-21
+Last updated: 2026-12-29
+
+## Waiting on Shawn (oldest first)
+
+1. Open question from PR 9: did an editor pop up when you ran Google's CLI? It decides whether section B of the issue draft stays.
+2. Repo settings: private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check.
+3. Your real DESIGN.md for the club scheduler (G4-23).
+4. The screen reader pass with NVDA or VoiceOver (G4-15, checklist in `docs/ACCESSIBILITY.md`).
+5. Turn the `main` ruleset back on (Settings, then Rules, then Rulesets, then main, then Enforcement: Active). It is still disabled, which is how PRs 94 and 95 merged with a red check.
+6. The error message at the top of https://github.com/ShawnvanWyngaardt/gryphon/actions/runs/52171428306. Every `dependabot-bundle.yml` run ends in `startup_failure`, and the API shows no reason.
+7. Review PR 97 (vite fix, main is red until it merges) and PR 98 (subagents; approve before they are used).
+8. Design review notes for G4-17 (desktop, phone width, keyboard, Lighthouse, NVDA).
 
 ## Done
 
@@ -71,7 +82,14 @@ Last updated: 2026-12-21
 - Run the playground locally: `npm ci`, then `npm run dev -w playground`, then open http://localhost:5173. One command per line, for Windows PowerShell 5 (minor PR 66).
 - `cross-spawn` updated to 7.1.2 and its `audit.yml` acceptance removed (merged, PR 61). The accepted list is now empty. A low `minimatch` advisory (GHSA-3924-r96c-gp9w) remains, below the high threshold; Dependabot will propose the fix.
 - Waiting on Shawn: in the repo settings, private vulnerability reporting (PR 29), Dependabot security alerts and updates, and "Tests on Windows (Node 24)" as a required check; optional: run the benchmark on Windows too.
-- Dependabot fixes (2026-12-21, in review):
+- Session of 2026-12-29:
+  - PRs 87, 89, 90 and 91 merged (Dependabot fixes). PR 96 rebuilt the bundle after PR 94 left it stale.
+  - PR 97 (in review): PR 95 left two copies of vite, and `vue-tsc` crashed, so `main` is red. The root now pins vite, and CI checks for one vite and one postcss.
+  - PR 98 (in review): five subagents in `.claude/agents/`. A catch-up summary is in a comment on PR 98.
+  - Already merged, but STATUS did not say so: G4-14 (PR 67), G4-06 (PR 68), G4-15 (axe-core and keyboard checks; only the screen reader pass is left).
+  - Follow-ups still open: `@theme reference` is skipped for CSS fixes but not for Tailwind class fixes (`tailwind-project.ts`), and `@theme inline` still gives fixes. PR 68's `exports` points at TypeScript source; it goes into G4-19.
+  - Next, in Shawn's order: the `@theme` follow-up, then G4-16 (security review), G4-19 (release workflow), G4-17 (waits for design notes), the Gate 4 review.
+- Dependabot fixes (2026-12-21, merged):
   - PR 89: the Action bundle and the playground now take `@vue/compiler-dom` from our package, not the copy npm hoists. `main` shipped 3.5.46 while 3.5.47 was pinned. The build now fails if any bundled package differs from the version our package pins. This is why Dependabot PR 87 (dev tools) failed: only the bundle check, after `vue-tsc` moved the hoisted copy. PR 87 needs no change; re-run its CI once PR 89 is merged.
   - PR 90 (stacked on PR 89, replaces Dependabot PR 88, now closed): postcss 8.5.35, and the root `postcss` override removed, since that override drifted in PR 32 and PR 88. CI now checks that the tree has exactly one postcss.
   - PR 91: `dependabot-bundle.yml` rebuilds `action/dist` on Dependabot npm PRs and starts CI on the new commit. It runs no code the PR changed. It can only be tested after merge.
