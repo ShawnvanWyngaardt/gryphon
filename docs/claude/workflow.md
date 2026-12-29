@@ -7,7 +7,7 @@ Read this before opening a PR, labelling one `minor-pr`, merging, or ending a se
 1. **Spec:** `docs/SPEC.md`, `DESIGN.md`, `docs/BACKLOG.md` (approved, PR 1)
 2. **Architecture:** stack and structure as decision records in `docs/adr/` (approved, PR 2)
 3. **First working slice:** DESIGN.md parser plus CLI, running on real code (approved, PR 15)
-4. **Release candidate:** security review, accessibility review, design critique done; deploy ready
+4. **Release candidate:** security review, accessibility review, design critique done; deploy ready (approved for CLI, Action and npm, PR 114; the playground waits for G4-17 and the screen reader pass)
 5. **Launch:** public URL, npm package, feedback from real users, case study draft
 
 At each gate: open a PR, summarise in plain language, list the decisions you need, then stop. Do not start the next gate's work.

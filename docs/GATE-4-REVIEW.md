@@ -4,6 +4,10 @@ Date: 2026-12-29. Gate 4 asks for four things: a security review, an accessibili
 
 **Short answer:** the CLI, the Action and the npm package are ready for release. The playground is not ready to launch yet. Its design critique (G4-17) and the screen reader pass (part of G4-15) both wait on Shawn.
 
+## Decision
+
+**Approved by Shawn on 2026-12-29, as option A.** The CLI, the Action and npm pass Gate 4, so G5-02 (npm v1.0.0) and G5-03 (Marketplace) may start. G5-01 (the playground on Pages) waits until G4-17 (the design critique) and the screen reader pass are done. Every public step in Gate 5 still needs Shawn's explicit go in a PR comment first.
+
 ## The four gate criteria
 
 | Criterion | State | Where |
