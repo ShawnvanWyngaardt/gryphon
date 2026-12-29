@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -703,6 +703,77 @@ describe('gryphon check: file discovery (AC2.9)', () => {
     const { out } = await cli(dir, 'check');
     expect(out).toContain('(1 file checked)');
     expect(out).not.toContain('generated');
+  });
+});
+
+describe('gryphon check: symlinks (G4-16, finding 1)', () => {
+  // A link is followed only if its real path stays inside the project, so
+  // a pull request cannot make the Action read and print a file elsewhere.
+  // 'junction' makes folder links work on Windows without admin rights.
+  const linkDir = (target: string, path: string): void => symlinkSync(target, path, 'junction');
+
+  it('does not check files behind a folder link that leaves the project', async () => {
+    const outside = project({ 'secret.css': '.s { color: red; }' });
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: red; }' });
+    linkDir(outside, join(dir, 'styles'));
+    const { out, err } = await cli(dir, 'check');
+    expect(out).toContain('(1 file checked)');
+    expect(out).not.toContain('secret');
+    expect(err).toContain('Not checked: styles links outside the project.');
+  });
+
+  it('follows a folder link that stays inside the project', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'real/a.css': '.a { color: red; }' });
+    linkDir(join(dir, 'real'), join(dir, 'shared'));
+    const { out, err } = await cli(dir, 'check');
+    expect(out).toContain('(2 files checked)');
+    expect(err).not.toContain('Not checked');
+  });
+
+  it('stops at a link back to a folder above it', async () => {
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: red; }' });
+    linkDir(dir, join(dir, 'loop'));
+    const { code, out } = await cli(dir, 'check');
+    expect(code).toBe(1);
+    expect(out).toContain('(1 file checked)');
+  });
+
+  it('prints the notice as ::notice with --format github', async () => {
+    const outside = project({ 'secret.css': '.s { color: red; }' });
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: red; }' });
+    linkDir(outside, join(dir, 'styles'));
+    const { out } = await cli(dir, 'check', '--format', 'github');
+    expect(out).toContain('::notice title=gryphon::Not checked: styles links outside the project.');
+    expect(out).not.toContain('secret');
+  });
+
+  it('does not read a path given through a folder link that leaves the project', async () => {
+    const outside = project({ 'secret.css': 'SECRET_TOKEN', 'sub/s2.css': 'SECRET_TOKEN' });
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: red; }' });
+    linkDir(outside, join(dir, 'link'));
+    const { out, err } = await cli(dir, 'check', 'link/secret.css', 'link/sub');
+    expect(out + err).not.toContain('SECRET_TOKEN');
+    expect(err).toContain('Not checked: link/secret.css links outside the project.');
+    expect(err).toContain('Not checked: link/sub links outside the project.');
+  });
+
+  it('does not read file or folder links that leave the project in a git repository', async (ctx) => {
+    const outside = project({ 'secret.txt': 'SECRET_TOKEN=abc', 's.css': '.s { color: red; }' });
+    const dir = project({ 'DESIGN.md': DESIGN, 'a.css': '.a { color: red; }' });
+    try {
+      // File links need admin rights or developer mode on Windows.
+      symlinkSync(join(outside, 'secret.txt'), join(dir, 'leak.css'));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EPERM') ctx.skip();
+      throw error;
+    }
+    symlinkSync(outside, join(dir, 'styles'), 'dir');
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    const { out, err } = await cli(dir, 'check');
+    expect(out).toContain('(1 file checked)');
+    expect(out + err).not.toContain('SECRET_TOKEN');
+    expect(err).toContain('Not checked: leak.css links outside the project.');
+    expect(err).toContain('Not checked: styles links outside the project.');
   });
 });
 

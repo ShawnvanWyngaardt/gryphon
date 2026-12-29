@@ -201,7 +201,15 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   const inScope = (file: string): boolean =>
     (config.include === undefined || matchesAny(config.include, file)) &&
     !matchesAny(config.exclude ?? [], file);
-  const files = findFiles(io.cwd, paths).filter(inScope);
+  const found = findFiles(io.cwd, paths);
+  const files = found.files.filter(inScope);
+  // Links that leave the project are not read (G4-16): say so, by name only.
+  for (const link of found.outside.filter(inScope)) {
+    const message = `Not checked: ${link} links outside the project.`;
+    if (values.format === 'github')
+      io.stdout.write(`::notice title=gryphon::${escapeData(message)}\n`);
+    else io.stderr.write(`${message}\n`);
+  }
   // With paths, only those are checked, but the rest of the project, as a
   // run without paths finds it, is read for its token variables and
   // Tailwind theme. So the fixes are the same as for the whole project.
@@ -211,7 +219,7 @@ async function check(argv: readonly string[], io: Io): Promise<number> {
   const contextFiles =
     paths.length > 0 && paths.every((path) => inside(io.cwd, path))
       ? findFiles(io.cwd, [])
-          .filter(inScope)
+          .files.filter(inScope)
           .filter((file) => !checked.has(file))
       : [];
   const readText = (file: string) => ({
