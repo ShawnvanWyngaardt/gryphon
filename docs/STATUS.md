@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-29 (Gate 4 review)
+Last updated: 2026-12-29 (Gate 4 approved)
 
 ## Waiting on Shawn (oldest first)
 
@@ -12,7 +12,7 @@ Last updated: 2026-12-29 (Gate 4 review)
 6. The error message at the top of https://github.com/ShawnvanWyngaardt/gryphon/actions/runs/52171428306. Every `dependabot-bundle.yml` run ends in `startup_failure`, and the API shows no reason.
 7. Design review notes for G4-17 (desktop, phone width, keyboard, Lighthouse, NVDA).
 8. G4-16 open questions: should `design` and `--config` also stay inside the project (PR 103); accept the low `minimatch` advisory in SPEC 8.2, or wait for Dependabot.
-9. The Gate 4 review PR: approve Gate 4, and choose how the playground launch waits for G4-17 and the screen reader pass (`docs/GATE-4-REVIEW.md`).
+9. Before v1.0.0 (G5-02): turn the `main` ruleset back on (item 5); it is risk 1 in `docs/GATE-4-REVIEW.md`.
 10. Before v1.0.0 (not needed to merge PR 112): the settings in `docs/RELEASING.md`, "One-time setup": the `npm` environment with you as reviewer, and a tag ruleset for `v*.*.*`.
 
 ## Done
@@ -93,7 +93,8 @@ Last updated: 2026-12-29 (Gate 4 review)
   - G4-16 security review done: `docs/SECURITY-REVIEW.md` (PR 102), 8 findings. Fixed: 1 symlinks only inside the project (PR 103), 2 job summary command injection (PR 105), 3 Markdown injection in the PR comment (PR 106), 4 deep Vue templates (PR 107), 5 glob backtracking and files over 1 MB skipped (PR 108). Left: 6 release gaps (G4-19), 7 `dependabot-bundle.yml` startup failure (waits on Shawn), 8 `minimatch` advisory. Shawn: G4-16 fixes may be `minor-pr`.
   - G4-19 release, in three PRs. PR 110 (merged): the package ships the compiled CLI and library with types, the schema, a README and the licence, and `exports` point to `dist` (the PR 68 fix). CI installs the packed tarball in an empty project (`pack:check`). PR 111 (merged): the public API is only `check`, `parseDesignMd`, two version constants and the types, and a test pins the list. PR 112 (merged): `release.yml`, publishing from a version tag with npm Trusted Publishing and provenance and moving the `v1` tag, plus the `docs/RELEASING.md` checklist. Nothing can publish while the package is `private`; G5-02 removes that.
   - PR 112 merged (release workflow; Shawn kept `npm ci --ignore-scripts` plus `tsc` in the publish job, a documented risk).
-  - Gate 4 review (in review): `docs/GATE-4-REVIEW.md`. Stopped here until Shawn approves Gate 4.
+  - **Gate 4 approved (PR 114, option A).** CLI, Action and npm pass. G5-01 (playground on Pages) waits for G4-17 and the screen reader pass.
+  - Next: G5-02, a release PR for npm v1.0.0 (version 1.0.0, `private` removed). Prepared in a PR, then stop for Shawn's explicit go. Shawn first does the `docs/RELEASING.md` one-time setup.
   - Next, in Shawn's order: the `@theme` follow-up, then G4-16 (security review), G4-19 (release workflow), G4-17 (waits for design notes), the Gate 4 review.
 - Dependabot fixes (2026-12-21, merged):
   - PR 89: the Action bundle and the playground now take `@vue/compiler-dom` from our package, not the copy npm hoists. `main` shipped 3.5.46 while 3.5.47 was pinned. The build now fails if any bundled package differs from the version our package pins. This is why Dependabot PR 87 (dev tools) failed: only the bundle check, after `vue-tsc` moved the hoisted copy. PR 87 needs no change; re-run its CI once PR 89 is merged.

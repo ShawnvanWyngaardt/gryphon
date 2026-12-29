@@ -72,4 +72,4 @@ Never use `npx gryphon`: it downloads an unrelated npm package.
 
 ## Current state
 
-Gates 1 to 3 are approved. Gate 4 (release candidate) is in progress, in the order set in `docs/BACKLOG.md`. CSS, SCSS and Vue scanning, the config file and the CLI work. Tailwind, the Action and the playground are not built yet. Check `docs/STATUS.md` for the latest.
+Gates 1 to 4 are approved (Gate 4 for the CLI, the Action and npm; the playground launch waits for G4-17 and a screen reader pass). The CLI, Tailwind support, the Action, the playground and the release workflow are built. Gate 5 is next: every public step is prepared in a PR and waits for Shawn's explicit go. Check `docs/STATUS.md` for the latest.
