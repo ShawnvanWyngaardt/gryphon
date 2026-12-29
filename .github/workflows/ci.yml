@@ -65,11 +65,18 @@ jobs:
       - run: npm run tailwind-theme:check
       # The committed Action bundle is exactly what the source builds
       # (ADR 0006), so nobody can change it without changing the source.
-      # One postcss in the tree: the version our package pins is the one
-      # the playground uses. This replaces the root override, which drifted
-      # from the package on every update.
-      - name: One postcss version
-        run: test "$(npm ls postcss --all --parseable | sort -u | wc -l)" -eq 1
+      # One copy each of postcss and vite in the tree. postcss: the version
+      # our package pins is the one the playground uses (this replaces the
+      # root override, which drifted on every update). vite: two copies made
+      # @vitejs/plugin-vue's types differ from the playground's, and vue-tsc
+      # crashed (PR 95). The root pins vite to the playground's version.
+      - name: One postcss and one vite
+        run: |
+          for pkg in postcss vite; do
+            n=$(npm ls "$pkg" --all --parseable | sort -u | wc -l)
+            echo "$pkg: $n"
+            test "$n" -eq 1
+          done
       - run: npm run build:action
       - run: git diff --exit-code -- action/dist && test -z "$(git status --porcelain -- action/dist)"
 
