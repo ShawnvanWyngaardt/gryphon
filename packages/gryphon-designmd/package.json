@@ -4,13 +4,33 @@
   "private": true,
   "description": "Checks UI code against the design tokens in a DESIGN.md file.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShawnvanWyngaardt/gryphon.git",
+    "directory": "packages/gryphon-designmd"
+  },
   "type": "module",
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
+  "files": [
+    "dist/package.json",
+    "dist/src/core",
+    "dist/src/cli",
+    "schema",
+    "!dist/**/*.test.*"
+  ],
   "exports": {
-    ".": "./src/core/index.ts",
-    "./schema/report-v1.schema.json": "./schema/report-v1.schema.json"
+    ".": {
+      "gryphon-source": "./src/core/index.ts",
+      "types": "./dist/src/core/index.d.ts",
+      "default": "./dist/src/core/index.js"
+    },
+    "./schema/report-v1.schema.json": "./schema/report-v1.schema.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "gryphon": "./dist/src/cli/main.js"
   },
   "dependencies": {
     "@vue/compiler-dom": "3.5.48",
@@ -19,8 +39,5 @@
     "postcss-scss": "4.0.9",
     "postcss-value-parser": "4.2.0",
     "yaml": "2.9.1"
-  },
-  "bin": {
-    "gryphon": "./dist/src/cli/main.js"
   }
 }

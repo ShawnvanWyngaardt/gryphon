@@ -34,6 +34,7 @@ We publish three things: the playground (a static site), the npm package `grypho
 
 - Package `gryphon-designmd`, command `gryphon`. No placeholder publish before Gate 5 (approved).
 - Released from a version tag by a GitHub Actions workflow with Trusted Publishing and provenance.
+- The package ships the compiled CLI and core library with TypeScript types, the report schema, the README and the licence (G4-19, Shawn's choice). No source, tests or Action code. Its `exports` point to `dist`. The workspace (playground, tests) reads the source through a `gryphon-source` export condition, so it needs no build first. `scripts/pack-check.mjs` installs the packed tarball in an empty project in CI and checks the command, the import, the types and the schema.
 
 **Action**
 

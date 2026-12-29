@@ -243,6 +243,27 @@ const schema = createRequire(import.meta.url)('gryphon-designmd/schema/report-v1
 
 Version 1 may still change until the first npm release. After that, any change to the report gets a new `schemaVersion` and a new schema file, and the old one stays published. The rule is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Use it as a library
+
+The package also exports the checker itself, for other tools. It runs in Node and in the browser, with no file system: you pass the text of each file.
+
+```js
+import { check, parseDesignMd } from 'gryphon-designmd';
+
+const parsed = parseDesignMd(designMdText);
+if (parsed.ok) {
+  const report = check({
+    designPath: 'DESIGN.md',
+    tokens: parsed.tokens,
+    files: [{ path: 'src/a.css', text: cssText }],
+    toolVersion: '1.0.0',
+  });
+  console.log(report.summary);
+}
+```
+
+The report has the same shape as `--format json`. TypeScript types ship with the package.
+
 ## Configuration
 
 Without paths, gryphon checks every `.css`, `.scss` and `.vue` file in the folder, following `.gitignore` in a git repository and skipping `node_modules`, `dist`, `build` and `coverage`. A symlink is followed only if it points inside the project; a link that leads outside is not read, and gryphon names it in a notice.
