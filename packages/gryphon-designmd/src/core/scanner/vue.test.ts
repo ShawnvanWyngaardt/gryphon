@@ -208,6 +208,30 @@ describe('scanVue (G4-01)', () => {
   });
 });
 
+describe('scanVue: deep templates (G4-16, finding 4)', () => {
+  // A context file is read on every run, so one deep template must not
+  // stop every check with a stack overflow.
+  it('scans a template nested 10,000 deep', () => {
+    const depth = 10_000;
+    const sfc = `<template>${'<div>'.repeat(depth)}<i class="p-4" :class="'p-8'"></i><!-- note -->${'</div>'.repeat(depth)}</template>`;
+    const result = scanVue(sfc, 'a.vue', { tailwind: true });
+    expect(result.occurrences.map((o) => o.value)).toEqual(['p-4', 'p-8']);
+  });
+
+  it('scans a template with 200,000 siblings', () => {
+    const sfc = `<template><div>${'<b></b>'.repeat(200_000)}<i class="p-4"></i></div></template>`;
+    expect(scanVue(sfc, 'a.vue', { tailwind: true }).occurrences.map((o) => o.value)).toEqual([
+      'p-4',
+    ]);
+  });
+
+  it('still finds an ignore comment deep in a template', () => {
+    const depth = 10_000;
+    const sfc = `<template>${'<div>'.repeat(depth)}<!-- gryphon-ignore-next-line --><i class="p-4"></i>${'</div>'.repeat(depth)}</template>`;
+    expect(scanVue(sfc, 'a.vue', { tailwind: true }).ignore.lines).toHaveLength(1);
+  });
+});
+
 describe('scanVue: no warnings from Vue (found building the playground)', () => {
   it('does not make the Node build of Vue print a warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
