@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import vue from '@vitejs/plugin-vue';
-import { defineConfig, type Plugin } from 'vite';
+import { defaultClientConditions, defineConfig, type Plugin } from 'vite';
 
 /**
  * The Content Security Policy from ADR 0006, added to the built page only:
@@ -69,6 +69,9 @@ export default defineConfig({
   base: './',
   plugins: [vue(), csp(), fontLicenses()],
   resolve: {
+    // Bundle gryphon-designmd from its source, so no build is needed first
+    // (G4-19). npm users get `dist`, through the default condition.
+    conditions: ['gryphon-source', ...defaultClientConditions],
     alias: {
       // Vue's browser build of the template parser has no Babel (ADR 0004).
       '@vue/compiler-dom': compilerDom,

@@ -1,3 +1,4 @@
+import { defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // Coverage floors: at least 80% on the parser and the scanner (CLAUDE.md),
@@ -6,6 +7,8 @@ import { defineConfig } from 'vitest/config';
 const floor = { lines: 80, branches: 80, functions: 80, statements: 80 };
 
 export default defineConfig({
+  // Tests import gryphon-designmd from its source, so they need no build first (G4-19).
+  ssr: { resolve: { conditions: ['gryphon-source', ...defaultServerConditions] } },
   test: {
     include: ['packages/*/src/**/*.test.ts', 'playground/src/**/*.test.ts', 'scripts/**/*.test.ts'],
     coverage: {

@@ -48,6 +48,8 @@ jobs:
       - run: npm run self-check
       # FR8, AC8.3 (G4-13): the worked examples show what the CLI prints today.
       - run: npm run examples -- --check
+      # G4-19: the packed npm package installs and works in an empty project.
+      - run: npm run pack:check
       # The playground type-checks (vue-tsc) and builds (G4-10).
       - run: npm run build -w playground
       # G4-12: the JavaScript stays under 150 KB gzipped (AC7.4), and the
