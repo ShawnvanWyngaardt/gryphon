@@ -178,8 +178,29 @@ describe('runAction (G4-08b, FR6)', () => {
 
   it('prints the job summary in the log too, so it can be read without the web page', async () => {
     const { out } = await action(project(files), { INPUT_SCOPE: 'all' });
-    expect(out).toContain('::group::Job summary\n## James the Gryphon: DESIGN.md check');
+    expect(out).toMatch(
+      /::group::Job summary\n::stop-commands::[\w-]+\n## James the Gryphon: DESIGN\.md check/,
+    );
     expect(out).toContain('::endgroup::');
+  });
+
+  it('turns workflow commands off while it prints the summary (G4-16, finding 2)', async (ctx) => {
+    // A file name from the pull request must not add an annotation of its own.
+    const dir = project({ 'DESIGN.md': DESIGN });
+    try {
+      writeFileSync(join(dir, 'bad\n::error file=x.css::INJECTED\n.css'), 'a { color: ');
+    } catch {
+      ctx.skip(); // Windows does not allow a newline in a file name.
+    }
+    const { out } = await action(dir, { INPUT_SCOPE: 'all' });
+    const token = /::stop-commands::([\w-]+)/.exec(out)?.[1] ?? '';
+    expect(token).toMatch(/^[\w-]{32,}$/);
+    const [before = '', rest = ''] = out.split(`::stop-commands::${token}\n`);
+    const [inside = '', after = ''] = rest.split(`::${token}::\n`);
+    expect(inside).toContain('INJECTED');
+    expect(before + after).not.toMatch(/^::error file=x\.css::INJECTED$/m);
+    // Commands work again after the summary.
+    expect(after).toMatch(/^::endgroup::$/m);
   });
 });
 
