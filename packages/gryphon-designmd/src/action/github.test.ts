@@ -237,6 +237,52 @@ describe('summary (AC6.4)', () => {
   });
 });
 
+describe('summary: text from the project stays plain text (G4-16, finding 3)', () => {
+  // File names and values come from the pull request, and the comment is
+  // posted by the bot: they must not ping people or add links or images.
+  const hostile =
+    '"@octocat ![x](https://evil.example/p.png) [click](https://evil.example) <img src=x> www.evil.example #12"';
+  const md = summary(
+    report(
+      [
+        finding({
+          file: 'src/a`b.css',
+          value: hostile,
+          message: `${hostile} is not a DESIGN.md font.`,
+          fix: 'var(--a`b)',
+        }),
+      ],
+      {
+        notices: [{ kind: 'category-not-checked', category: 'spacing', message: 'Hi @octocat' }],
+        skipped: [{ file: 'b`@x.css', reason: 'could not parse: Unknown word @octocat' }],
+      },
+    ),
+    { scope: 'changed', files: 1 },
+  );
+
+  it('leaves no mention, link, image, HTML or issue link', () => {
+    const outsideCode = md.replace(/(`+) .*? \1|`[^`]*`/g, '');
+    expect(outsideCode).not.toMatch(/(^|[^\\])@octocat/);
+    expect(outsideCode).not.toMatch(/(^|[^\\])!\[|(^|[^\\])\[click\]/);
+    expect(outsideCode).not.toMatch(/(^|[^\\])<img/);
+    expect(outsideCode).not.toMatch(/https:\/\/|www\.evil/);
+    expect(outsideCode).not.toMatch(/#12\b/);
+  });
+
+  it('keeps file names and fixes with a backtick in one code span', () => {
+    expect(md).toContain('| `` src/a`b.css:2:10 `` |');
+    expect(md).toContain('`` var(--a`b) ``');
+    expect(md).toContain('- `` b`@x.css ``: ');
+  });
+
+  it('still reads as the same words', () => {
+    // Zero-width spaces break mentions and links; backslashes are not shown.
+    const shown = md.replace(/\u200b/g, '').replace(/\\(.)/g, '$1');
+    expect(shown).toContain(`${hostile} is not a DESIGN.md font.`);
+    expect(shown).toContain('- Hi @octocat');
+  });
+});
+
 describe('commentBody (G4-09)', () => {
   it('starts with the marker, then the summary', () => {
     expect(commentBody('## Hello\n')).toBe('<!-- gryphon-designmd -->\n## Hello\n');
