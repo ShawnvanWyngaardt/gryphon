@@ -117,3 +117,23 @@ describe('check: the whole pipeline on in-memory files (G4-11a)', () => {
     ).toBe(0);
   });
 });
+
+describe('check: files over 1 MB are skipped (G4-16, finding 5)', () => {
+  // A pull request must not be able to slow its own check for minutes:
+  // a 0.8 MB template nested 77,000 deep took 4.8 s in Vue's parser.
+  const big = `${'.a { color: red; }\n'.repeat(60_000)}`; // about 1.1 MB
+
+  it('skips a checked file over 1 MB with a reason, and checks the rest', () => {
+    const report = run({ 'big.css': big, 'a.css': '.a { color: #6366f1; }' });
+    expect(report.skipped).toEqual([
+      { file: 'big.css', reason: 'larger than 1 MB (1.1 MB), so not checked' },
+    ]);
+    expect(report.findings.map((f) => f.file)).toEqual(['a.css']);
+  });
+
+  it('checks a file of exactly 1 MB', () => {
+    const text = `.a { color: red; }${' '.repeat(1024 * 1024 - 18)}`;
+    expect(text.length).toBe(1024 * 1024);
+    expect(run({ 'a.css': text }).skipped).toEqual([]);
+  });
+});

@@ -65,17 +65,25 @@ const NOTICE: Record<Category, string> = {
 
 const syntaxOf = (path: string): 'css' | 'scss' => (path.endsWith('.scss') ? 'scss' : 'css');
 
+/** The largest file checked, in characters: about 1 MB. */
+const MAX_FILE_CHARS = 1024 * 1024;
+
 export function check(input: CheckInput): Report {
   const { designPath, tokens, files } = input;
   const contextFiles = input.contextFiles ?? [];
   // With context files, scan in path order, as the CLI does for a whole
   // project, so the variables, and so the fixes, come out the same.
-  const project =
+  const all =
     contextFiles.length === 0
       ? files
       : [...files, ...contextFiles].sort((a, b) =>
           a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
         );
+  // Files over 1 MB are not read at all, so a pull request cannot slow its
+  // own check for minutes: Vue's parser took 4.8 s on a 0.8 MB template
+  // nested 77,000 deep, and grows faster than the size (G4-16, finding 5).
+  const tooBig = all.filter((f) => f.text.length > MAX_FILE_CHARS);
+  const project = tooBig.length === 0 ? all : all.filter((f) => f.text.length <= MAX_FILE_CHARS);
   const options = input.options ?? {};
   const matcherOptions = options.rootPx === undefined ? {} : { rootPx: options.rootPx };
   const notices: Notice[] = [];
@@ -106,8 +114,13 @@ export function check(input: CheckInput): Report {
   // before any fix is suggested (G4-05).
   const scanned: { path: string; result: ScanResult }[] = [];
   const variables: CssVariable[] = [];
-  const skipped: SkippedFile[] = [];
   const checked = new Set(files);
+  const skipped: SkippedFile[] = tooBig
+    .filter((f) => checked.has(f))
+    .map((f) => ({
+      file: f.path,
+      reason: `larger than 1 MB (${(f.text.length / MAX_FILE_CHARS).toFixed(1)} MB), so not checked`,
+    }));
   for (const file of project) {
     const { path, text } = file;
     const tokenSource =
@@ -124,6 +137,9 @@ export function check(input: CheckInput): Report {
     variables.push(...result.variables);
     if (checked.has(file)) scanned.push({ path, result });
   }
+
+  // Too big and unparsable files, in one order.
+  skipped.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 
   // Pass 2: judge each value and suggest a fix (AC3.3).
   const naming = options.fixNaming ?? 'project';

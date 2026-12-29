@@ -231,7 +231,7 @@ A report for one CSS file with one off-token colour and one raw spacing value:
 | `nearest` | The closest token, or `null`. `distance` is in OKLab units for colours and in px for sizes, 0 for an exact match. |
 | `fix` | The suggested replacement, such as `var(--space-md)`, or `null`. |
 | `approximate` | `true` when an `em` value was involved: em is measured against the root font size. |
-| `skipped` | Files that could not be read or parsed, with the reason. |
+| `skipped` | Files that could not be read or parsed, or are larger than 1 MB, with the reason. |
 | `notices` | Not findings. `category-not-checked`: DESIGN.md has no tokens for a category. `no-variable`: values equal to a token, with no CSS variable to use instead. |
 
 The schema is a JSON Schema (draft 2020-12) in the package, at `gryphon-designmd/schema/report-v1.schema.json`. To validate a report in a Node tool:
