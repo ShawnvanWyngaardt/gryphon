@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-29
+Last updated: 2026-12-29 (G4-16)
 
 ## Waiting on Shawn (oldest first)
 
@@ -87,7 +87,7 @@ Last updated: 2026-12-29
   - PR 98 (in review): five subagents in `.claude/agents/`. A catch-up summary is in a comment on PR 98.
   - Already merged, but STATUS did not say so: G4-14 (PR 67), G4-06 (PR 68), G4-15 (axe-core and keyboard checks; only the screen reader pass is left).
   - `@theme` follow-up done (minor PR 100): checked against Tailwind v4.3.5's source. Only `reference` writes no variables, so only it gives no `var()` fixes (since PR 83). Its class fixes stay, because Tailwind still makes those classes. `inline` writes variables like plain `@theme`. PR 68's `exports` points at TypeScript source; it goes into G4-19.
-  - PRs 97 and 98 were this session's two non-minor PRs. Next session starts with G4-16 (security review, with the `security-auditor` subagent).
+  - G4-16 security review (in review): `docs/SECURITY-REVIEW.md`, 8 findings (1 high, 3 medium, 2 low, 2 info). Fixes follow as separate PRs, high first: symlinks, job summary injection, Markdown injection, deep Vue nesting, glob backtracking.
   - Next, in Shawn's order: the `@theme` follow-up, then G4-16 (security review), G4-19 (release workflow), G4-17 (waits for design notes), the Gate 4 review.
 - Dependabot fixes (2026-12-21, merged):
   - PR 89: the Action bundle and the playground now take `@vue/compiler-dom` from our package, not the copy npm hoists. `main` shipped 3.5.46 while 3.5.47 was pinned. The build now fails if any bundled package differs from the version our package pins. This is why Dependabot PR 87 (dev tools) failed: only the bundle check, after `vue-tsc` moved the hoisted copy. PR 87 needs no change; re-run its CI once PR 89 is merged.
