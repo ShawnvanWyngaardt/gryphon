@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-29 (Gate 4 approved)
+Last updated: 2026-12-30 (G5-02)
 
 ## Waiting on Shawn (oldest first)
 
@@ -14,6 +14,7 @@ Last updated: 2026-12-29 (Gate 4 approved)
 8. G4-16 open questions: should `design` and `--config` also stay inside the project (PR 103); accept the low `minimatch` advisory in SPEC 8.2, or wait for Dependabot.
 9. Before v1.0.0 (G5-02): turn the `main` ruleset back on (item 5); it is risk 1 in `docs/GATE-4-REVIEW.md`.
 10. Before v1.0.0 (not needed to merge PR 112): the settings in `docs/RELEASING.md`, "One-time setup": the `npm` environment with you as reviewer, and a tag ruleset for `v*.*.*`.
+11. The G5-02 release PR: review it, then give an explicit go in a PR comment. After the merge, you push the tag `v1.0.0` (steps in `docs/RELEASING.md`).
 
 ## Done
 
@@ -94,7 +95,7 @@ Last updated: 2026-12-29 (Gate 4 approved)
   - G4-19 release, in three PRs. PR 110 (merged): the package ships the compiled CLI and library with types, the schema, a README and the licence, and `exports` point to `dist` (the PR 68 fix). CI installs the packed tarball in an empty project (`pack:check`). PR 111 (merged): the public API is only `check`, `parseDesignMd`, two version constants and the types, and a test pins the list. PR 112 (merged): `release.yml`, publishing from a version tag with npm Trusted Publishing and provenance and moving the `v1` tag, plus the `docs/RELEASING.md` checklist. Nothing can publish while the package is `private`; G5-02 removes that.
   - PR 112 merged (release workflow; Shawn kept `npm ci --ignore-scripts` plus `tsc` in the publish job, a documented risk).
   - **Gate 4 approved (PR 114, option A).** CLI, Action and npm pass. G5-01 (playground on Pages) waits for G4-17 and the screen reader pass.
-  - Next: G5-02, a release PR for npm v1.0.0 (version 1.0.0, `private` removed). Prepared in a PR, then stop for Shawn's explicit go. Shawn first does the `docs/RELEASING.md` one-time setup.
+  - G5-02 release PR for npm v1.0.0 (in review, session of 2026-12-30): version 1.0.0, `private` removed, `CHANGELOG.md`, README install from npm. Nothing is published until Shawn gives an explicit go and pushes the tag.
   - Next, in Shawn's order: the `@theme` follow-up, then G4-16 (security review), G4-19 (release workflow), G4-17 (waits for design notes), the Gate 4 review.
 - Dependabot fixes (2026-12-21, merged):
   - PR 89: the Action bundle and the playground now take `@vue/compiler-dom` from our package, not the copy npm hoists. `main` shipped 3.5.46 while 3.5.47 was pinned. The build now fails if any bundled package differs from the version our package pins. This is why Dependabot PR 87 (dev tools) failed: only the bundle check, after `vue-tsc` moved the hoisted copy. PR 87 needs no change; re-run its CI once PR 89 is merged.

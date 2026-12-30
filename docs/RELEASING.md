@@ -30,7 +30,7 @@ These are settings on GitHub and npm that only Shawn can change. Do them in this
 
 ## Each release
 
-1. **Release PR.** Bump `version` in `packages/gryphon-designmd/package.json` and run `npm install --package-lock-only` so the lock file matches. Note the changes in the PR. For v1.0.0 only, also remove `"private": true` (G5-02). Merge it on green.
+1. **Release PR.** Bump `version` in `packages/gryphon-designmd/package.json` and run `npm install --package-lock-only` so the lock file matches. Add the changes to `CHANGELOG.md` under the new version. For v1.0.0 only, also remove `"private": true` (G5-02). Merge it on green.
 2. **Tag `main`.** In PowerShell, one command per line:
 
    ```bash

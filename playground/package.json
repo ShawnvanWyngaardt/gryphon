@@ -13,7 +13,7 @@
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "5.3.1",
-    "gryphon-designmd": "0.0.0",
+    "gryphon-designmd": "1.0.0",
     "vue": "3.5.48"
   },
   "devDependencies": {

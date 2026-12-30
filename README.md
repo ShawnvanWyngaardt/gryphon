@@ -6,9 +6,25 @@ James the Gryphon checks whether your UI code still follows your DESIGN.md. It r
 
 Built by Claude Code. Directed and reviewed by Shawn.
 
-## Run it locally
+## Install
 
-The package is not on npm yet. Until it is, run it from a clone of this repo, in the repo's root folder. You need Node 22.13 or newer.
+You need Node 22.13 or newer. Install it in your project as a dev dependency:
+
+```bash
+npm install --save-dev gryphon-designmd
+```
+
+Then check the project, from its root folder:
+
+```bash
+npx gryphon-designmd check
+```
+
+The command is called `gryphon`, and `npx gryphon-designmd` runs it. Do not run `npx gryphon`: that downloads an unrelated package. Every release is published from GitHub Actions with npm provenance, so npm shows which commit and workflow built it.
+
+## Run it from source
+
+To work on gryphon itself, run it from a clone of this repo, in the repo's root folder.
 
 ```bash
 npm ci
@@ -190,7 +206,7 @@ A report for one CSS file with one off-token colour and one raw spacing value:
 ```json
 {
   "schemaVersion": 1,
-  "tool": { "name": "gryphon-designmd", "version": "0.0.0" },
+  "tool": { "name": "gryphon-designmd", "version": "1.0.0" },
   "designFile": "DESIGN.md",
   "summary": { "files": 1, "errors": 1, "warnings": 0, "suppressed": 0, "skipped": 0 },
   "findings": [
@@ -241,7 +257,7 @@ import { createRequire } from 'node:module';
 const schema = createRequire(import.meta.url)('gryphon-designmd/schema/report-v1.schema.json');
 ```
 
-Version 1 may still change until the first npm release. After that, any change to the report gets a new `schemaVersion` and a new schema file, and the old one stays published. The rule is in [CONTRIBUTING.md](CONTRIBUTING.md).
+Version 1 is fixed since the first npm release (1.0.0). Any change to the report gets a new `schemaVersion` and a new schema file, and the old one stays published. The rule is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Use it as a library
 
